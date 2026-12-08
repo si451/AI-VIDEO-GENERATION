@@ -58,55 +58,40 @@ def _derive_thumbnail_prompt_and_badge(run_dir: Path, title: str = None, aspect_
     
     lower_title = clean_title.lower()
     
-    # Story-aware visuals matching character bibles
+    # Story-aware visuals kept concise (<35 words) so CLIP never truncates style/quality tokens
     if "star jar" in lower_title or "star" in lower_title or "squirrel" in lower_title:
         prompt = (
-            "Squeaky Squirrel with copper fur and knitted acorn cap holding a warmly glowing glass jar filled with magical floating starlight, "
-            "Pip the adorable baby dragon sitting beside him in wonder, giant luminous crescent moon in a nighttime cozy forest, "
-            "golden starlight sparkles, bedtime fairy tale, 3D Disney Pixar animation style, volumetric studio lighting, rich colors, clean render, 8k"
+            "medium close-up of cute copper squirrel wearing knitted acorn cap holding glowing glass jar of starlight beside tiny purple baby dragon, moonlit forest, golden sparkles"
         )
         badge_text = "SLEEPY STAR JAR"
     elif "whispering door" in lower_title or "door" in lower_title:
         prompt = (
-            "Pip the tiny cute baby dragon, Barnaby the fuzzy little bear cub, and Benny the fluffy baby bunny standing together amazed "
-            "before an ancient magical glowing wooden door carved with glowing starlight runes inside an enchanted moonlit forest, "
-            "warm golden light beaming from keyhole, glowing fireflies, giant luminous crescent moon, floating sparkles, "
-            "cozy dreamland bedtime fairy tale, 3D Disney Pixar animation style, volumetric studio lighting, rich vibrant colors, clean render, 8k"
+            "cute purple baby dragon and fluffy bear cub smiling in wonder before a warm glowing arched wooden fairy door in an enchanted moonlit forest, fireflies"
         )
         badge_text = "THE WHISPERING DOOR"
     elif "train" in lower_title or "starlight" in lower_title:
         prompt = (
-            "Pip the adorable baby dragon and Barnaby Bear happily waving from the window of a magical glowing steam train "
-            "flying across a dreamy starry night sky towards a giant glowing golden crescent moon, floating fluffy clouds, "
-            "starlight sparkles, cozy dreamland atmosphere, 3D Disney Pixar animation style, volumetric studio lighting, rich colors, clean render, 8k"
+            "cute baby dragon and bear cub waving happily from glowing golden steam train flying past giant crescent moon and pastel fluffy clouds, starry night"
         )
         badge_text = "STARLIGHT SLEEPY TRAIN"
     elif "cloud" in lower_title:
         prompt = (
-            "A cute little pastel lavender smiling baby cloud named Pippa, glowing softly in a twilight sky above a peaceful flower meadow, "
-            "tiny baby dragon and fairy waving from below, giant glowing crescent moon, gentle starlight, "
-            "cozy bedtime atmosphere, 3D Disney Pixar animation style, volumetric studio lighting, clean render, 8k"
+            "medium close-up of adorable smiling pastel lavender baby cloud floating over glowing flower meadow beneath giant golden crescent moon, soft sparkles"
         )
         badge_text = "THE SLEEPY LITTLE CLOUD"
     elif "fairy" in lower_title or "flower" in lower_title:
         prompt = (
-            "Fern the delicate forest fairy with gossamer glowing wings sprinkling golden slumber dust over Barnaby Bear and Pip the baby dragon, "
-            "nestled in a giant glowing blossom under a giant crescent moon, magical glowing enchanted forest, "
-            "cozy dreamland atmosphere, 3D Disney Pixar animation style, volumetric studio lighting, clean render, 8k"
+            "cute forest fairy with glowing butterfly wings gently watching fluffy bear cub sleeping inside giant glowing night blossom, moonlit forest"
         )
         badge_text = "FERN'S FAIRY LULLABY"
     elif "barnaby" in lower_title or "bear" in lower_title:
         prompt = (
-            "Barnaby Bear the adorable little bear cub holding a warm glowing lantern, walking along a gentle moonlit starlight path with Pip the baby dragon, "
-            "giant glowing crescent moon, sleepy woodland friends watching, floating golden fireflies, cozy dreamland bedtime, "
-            "3D Disney Pixar animation style, volumetric studio lighting, rich vibrant colors, clean render, 8k"
+            "medium close-up of adorable brown bear cub holding warm glowing lantern with tiny purple baby dragon along moonlit forest path, golden fireflies"
         )
         badge_text = "BARNABY'S BEDTIME LULLABY"
     else:
         prompt = (
-            f"{mascots}, snuggled peacefully together under a giant glowing crescent moon in an enchanted bedtime fairy tale forest, "
-            "floating golden starlight sparkles, glowing fireflies, cozy dreamland atmosphere, 3D Disney Pixar animation style, "
-            "volumetric studio moonlight, vibrant colors, clean render, 8k"
+            "cute baby dragon and fluffy bear cub snuggled peacefully beneath a giant glowing crescent moon in a cozy starry forest, golden sparkles"
         )
         badge_text = short_title[:22].upper() if short_title else "BEDTIME STORIES"
 

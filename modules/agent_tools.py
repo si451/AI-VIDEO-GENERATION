@@ -1,9 +1,14 @@
+import time
 import os
 import sys
 import json
 import asyncio
+import threading
 from pathlib import Path
 from langchain_core.tools import tool
+
+# Serializes GPU-heavy production runs so concurrent or duplicate clicks never double-spawn
+_PRODUCTION_LOCK = threading.Lock()
 
 # Ensure root directory is in sys.path
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -16,6 +21,7 @@ from modules.visual_engine import generate_frame_image, free_gpu
 from modules.tts_engine import generate_scene_voice
 from modules.assembler import stitch_runs_into_omnibus
 from config import OUTPUT_DIR, MEMORY_DIR, VOICE_MAP
+from modules.seo_engine import generate_seo_package
 import harness
 
 @tool
@@ -47,18 +53,26 @@ def inspect_my_channel_tool() -> str:
         return f"Error reading channel profile: {str(e)}"
 
 @tool
-def analyze_competitors_tool(query: str = "bedtime stories for kids cartoon") -> str:
+def analyze_competitors_tool(query: str = "", time_filter: str = "recent") -> str:
     """
-    Scrapes high-performing competitor videos on YouTube in the children's story niche.
-    Returns top ranking titles, view counts, viral patterns, and tags.
+    Scrapes high-performing competitor videos across different YouTube channels in the children's story niche.
+    Returns distinct channels, view velocity, publish dates, viral title formulas, and tags.
     """
     try:
-        insights = analyze_competitors(query=query, max_results=6)
-        top_vids = insights.get("top_videos", [])
-        summary = f"Scraped {len(top_vids)} top-performing competitor videos for '{query}':\n\n"
+        clean_q = query.strip() if query and query.strip() else None
+        insights = analyze_competitors(query=clean_q, time_filter=time_filter, max_results=8)
+        top_vids = insights.get("top_competitors", insights.get("top_videos", []))
+        summary = f"### YouTube Competitor Intelligence (Query: '{insights.get('search_query')}', {len(top_vids)} Unique Channels):\n\n"
         for idx, v in enumerate(top_vids, 1):
-            summary += f"{idx}. '{v['title']}' ({v['views']:,} views, by {v['channel']})\n"
-        summary += f"\nTop viral keywords/tags: {', '.join(insights.get('top_keywords', [])[:10])}\n"
+            summary += f"{idx}. **{v['channel']}** — '{v['title']}'\n   - Views: {v['views']:,} | Published: {v.get('published', 'Recent')}\n"
+        
+        formulas = insights.get("title_formulas", [])
+        if formulas:
+            summary += f"\n#### High-CTR Title Structures to Adapt:\n"
+            for f in formulas:
+                summary += f"- {f}\n"
+
+        summary += f"\n#### Top Viral Tags to Include in Metadata:\n{', '.join(insights.get('top_keywords', [])[:12])}\n"
         return summary
     except Exception as e:
         return f"Error analyzing competitors: {str(e)}"
@@ -128,34 +142,36 @@ def preview_character_image_tool(prompt: str, aspect_ratio: str = "9:16") -> str
         return f"Error rendering preview image: {str(e)}"
 
 @tool
-def preview_voice_sample_tool(text: str, role: str = "child_male") -> str:
+def preview_voice_sample_tool(text: str, role: str = "narrator") -> str:
     """
-    Generates a spoken voice sample using Edge-TTS.
-    STRICT REQUIREMENT: Only child voices are permitted ('child_female', 'child_male', 'narrator').
+    Generates a soothing, gentle spoken voice sample using Edge-TTS.
+    Roles: 'narrator' (AvaNeural), 'child_female' (AnaNeural), 'child_male' (MaisieNeural).
     """
     try:
         eval_dir = OUTPUT_DIR / "evaluations"
         eval_dir.mkdir(parents=True, exist_ok=True)
         out_path = eval_dir / f"voice_preview_{role}.mp3"
-        
+
         voice_id = VOICE_MAP.get(role, VOICE_MAP["narrator"])
-        asyncio.run(generate_scene_voice(0, text, voice_id, "+0%", "+2Hz", out_path))
-        return f"Child voice sample generated for role '{role}' ({voice_id}) at: {out_path}"
+        asyncio.run(generate_scene_voice(0, text, voice_id, "-8%", "+0Hz", out_path))
+        return f"Soothing voice sample generated for role '{role}' ({voice_id}) at: {out_path}"
     except Exception as e:
         return f"Error generating voice sample: {str(e)}"
 
-@tool
+@tool(return_direct=True)
 def render_full_video_tool(topic: str = "", num_frames: int = 15, aspect_ratio: str = "16:9", run_dir: str = "") -> str:
     """
-    Executes the entire end-to-end production harness pipeline:
-    1. Writes script with 3-second frame pacing
+    Executes the entire end-to-end production harness pipeline in ONE run directory:
+    1. Writes script with situational frame pacing
     2. Generates local Disney/Pixar illustrations per frame (no repetitions, frame_01.jpg, frame_02.jpg...)
-    3. Synthesizes child-only dialogue
+    3. Synthesizes soothing narrator & sweet child dialogue
     4. Generates animated ASS karaoke subtitles
     5. Renders butter-smooth slow zoom/pan camera motion (NVENC 30fps)
-    6. Mixes audio with dynamic BGM ducking
-    7. Assembles final 1080p MP4 and YouTube chapter metadata in an isolated run folder.
+    6. Mixes 44.1kHz stereo audio with dynamic warm lullaby BGM ducking
+    7. Assembles final MP4 and YouTube chapter metadata in ONE isolated run folder.
     """
+    if not _PRODUCTION_LOCK.acquire(blocking=False):
+        return "Notice: A video production job is already actively running. Wait for the current run to finish before starting another."
     try:
         custom_run_dir = Path(run_dir) if run_dir and run_dir.strip() else None
         result = harness.run_production_pipeline(
@@ -166,21 +182,23 @@ def render_full_video_tool(topic: str = "", num_frames: int = 15, aspect_ratio: 
             run_dir=custom_run_dir
         )
         final_video = result.get("final_video")
-        run_dir = result.get("run_dir")
+        out_run_dir = result.get("run_dir")
         duration = result.get("duration", 0)
         metadata = result.get("metadata", {})
         
+        seo_pack = metadata.get("formatted_package", "")
         return (
-            f"🎉 Full Video Production Complete!\n"
+            f"🎉 **Full Video Production Complete!**\n\n"
             f"- **Format**: {aspect_ratio} ({'YouTube Short' if aspect_ratio == '9:16' else 'Long Episode'})\n"
-            f"- **Run Directory**: {run_dir}\n"
-            f"- **Final Video File**: {final_video}\n"
-            f"- **Total Duration**: {duration:.2f} seconds ({num_frames} frames @ ~3s each)\n"
-            f"- **YouTube Title**: {metadata.get('youtube_title')}\n"
-            f"- **Chapters**: {len(metadata.get('chapters', []))} marked"
+            f"- **Run Directory**: `{out_run_dir}`\n"
+            f"- **Final Video File**: `{final_video}`\n"
+            f"- **Total Duration**: {duration:.2f} seconds ({num_frames} frames)\n\n"
+            f"{seo_pack}"
         )
     except Exception as e:
         return f"Error rendering full video: {str(e)}"
+    finally:
+        _PRODUCTION_LOCK.release()
 
 @tool
 def list_completed_runs_tool() -> str:
@@ -216,35 +234,19 @@ def list_completed_runs_tool() -> str:
     return summary
 
 @tool
-def get_viral_seo_package_tool(title: str, moral: str, aspect_ratio: str = "9:16") -> str:
+def get_viral_seo_package_tool(title: str, moral: str = "", aspect_ratio: str = "9:16") -> str:
     """
-    Generates high-CTR title formulas, keyword-stuffed YouTube descriptions, hashtags, and viral tags.
+    Generates high-CTR A/B testing title formulas, search-optimized descriptions,
+    clean chapter timestamps, viral hashtags, and bespoke Gemini thumbnail prompts.
     """
-    tag_prefix = "#Shorts " if aspect_ratio == "9:16" else ""
-    format_label = "Short" if aspect_ratio == "9:16" else "Bedtime Story"
-
-    formulas = [
-        f"{title} | {format_label} For Kids | Cartoon Animation",
-        f"🌟 Can Barnaby Help? {title} | Moral Bedtime Story",
-        f"{title} 🐻 {tag_prefix}Kids Animation"
-    ]
-    tags = [
-        "bedtime stories for kids", "cartoon for kids", "disney animation story", "children bedtime story",
-        "kids cartoon", "moral stories for kids", "teamwork for kids", "toddler stories", "shorts", "animation shorts"
-    ]
-    
-    package = (
-        f"### Viral YouTube Publishing Package ({aspect_ratio})\n\n"
-        f"**Top 3 High-CTR Title Formulas**:\n"
-        + "\n".join(f"{i+1}. {f}" for i, f in enumerate(formulas))
-        + f"\n\n**Viral Tags (Copy & Paste to YouTube Studio)**:\n"
-        + ", ".join(tags)
-        + f"\n\n**Description Template**:\n"
-        + f"Welcome to our magical storyland! In this {format_label}, join our beloved friends as they discover that: {moral}.\n\n"
-        + "🔔 Subscribe for daily wholesome children's cartoon stories!\n"
-        + f"{tag_prefix}#KidsStories #BedtimeStory #CartoonAnimation #ChildrensBooks #KidsAnimation"
+    dur_sec = 45.0 if aspect_ratio == "9:16" else 1800.0
+    pack = generate_seo_package(
+        title=title,
+        aspect_ratio=aspect_ratio,
+        duration_sec=dur_sec,
+        moral_lesson=moral
     )
-    return package
+    return pack.get("formatted_package", "")
 
 @tool
 def compile_omnibus_tool(title: str = "WhimsyWand Tales Bedtime Stories 30-Minute Omnibus") -> str:
@@ -272,7 +274,7 @@ def compile_omnibus_tool(title: str = "WhimsyWand Tales Bedtime Stories 30-Minut
         return f"Error compiling master omnibus: {str(e)}"
 
 
-@tool
+@tool(return_direct=True)
 def produce_bedtime_omnibus_tool(
     topic: str = "WhimsyWand Bedtime Stories Omnibus",
     chapter_topics: str = "",
@@ -281,14 +283,16 @@ def produce_bedtime_omnibus_tool(
     num_chapters: int = 5
 ) -> str:
     """
-    Produces a complete multi-chapter Bedtime Story Omnibus compilation inside ONE single self-contained run folder.
+    Produces ONE complete multi-chapter Bedtime Story Omnibus compilation inside ONE self-contained run folder.
     - topic: Overall theme or story direction.
-    - chapter_topics: Optional comma-separated list of custom chapter titles (e.g. "Barnaby's Blanket of Stars, Squeaky's Acorn Lullaby, Pip's Starlight Compass, Fern's Whispering Grove, Benny's Moonbeam Dream"). If provided, the tool uses THESE EXACT CHAPTERS without repeating published videos!
-    - target_duration_minutes: Desired video duration in minutes (e.g. 5.0, 15.0, 30.0). Scene pacing automatically scales to hit the exact target duration!
+    - chapter_topics: Optional comma-separated list of custom chapter titles.
+    - target_duration_minutes: Desired video duration in minutes (e.g. 5.0, 15.0, 30.0).
     - frames_per_chapter: Number of 3D visual frames per chapter (default: 25).
     - num_chapters: Number of episodic chapters (default: 5).
-    Guarantees: Exactly ONE folder created in output/runs/ containing all scenes, audio, chapter videos, thumbnail, and the continuous master video.
+    Guarantees: Exactly ONE folder created in output/runs/.
     """
+    if not _PRODUCTION_LOCK.acquire(blocking=False):
+        return "Notice: A video production job is already actively running. Wait for it to finish before launching another."
     try:
         result = harness.run_omnibus_pipeline(
             topic=topic if topic else "WhimsyWand Bedtime Stories Omnibus",
@@ -300,43 +304,47 @@ def produce_bedtime_omnibus_tool(
             use_local_images=True
         )
         final_video = result.get("final_video")
-        run_dir = result.get("run_dir")
+        run_dir = Path(result.get("run_dir"))
         duration = result.get("duration", 0)
         dur_min = duration / 60.0
         metadata = result.get("metadata", {})
+        seo_pkg = metadata.get("formatted_package", "")
         return (
-            f"🎉 Master Bedtime Story Omnibus Successfully Produced in ONE Single Folder!\n\n"
+            f"🎉 **Master Bedtime Story Omnibus Successfully Produced in ONE Single Folder!**\n\n"
             f"- **Run Directory**: `{run_dir}`\n"
             f"- **Master Video File**: `{final_video}`\n"
             f"- **Actual Total Runtime**: {dur_min:.1f} minutes ({duration:.1f} seconds)\n"
-            f"- **Chapters Included**:\n" + "\n".join(metadata.get('chapters', [])) + "\n\n"
-            f"- **YouTube SEO Title**: {metadata.get('youtube_title')}\n"
-            f"- **Official 1280x720 Thumbnail**: Saved inside run folder (`thumbnail.jpg` and `thumbnail_with_title.jpg`)"
+            f"- **Thumbnail**: `{run_dir / 'thumbnail_with_title.jpg'}`\n\n"
+            f"{seo_pkg}"
         )
     except Exception as e:
         return f"Error producing bedtime omnibus: {str(e)}"
+    finally:
+        _PRODUCTION_LOCK.release()
 
 
-@tool
+@tool(return_direct=True)
 def produce_short_tool(
     topic: str = "",
-    target_duration_seconds: float = 30.0
+    target_duration_seconds: float = 45.0
 ) -> str:
     """
-    Produces ONE single high-retention 9:16 vertical YouTube Short (under 60s) in ONE single run folder.
+    Produces ONE single high-retention 9:16 vertical YouTube Short (strictly under 60s) in ONE single run folder.
     - Aspect Ratio: STRICT 9:16 Vertical (720x1280).
-    - Duration: Typically 25-35 seconds (3s fast-paced visual cuts).
+    - Duration: 30s-55s (strictly under 60s YouTube Shorts limit).
     - Visuals: 100% 9:16 vertical Disney/Pixar illustrations.
     - Thumbnail: 100% bespoke 9:16 vertical YouTube Short cover artwork.
-    - Voices: Sweet child voice narration (AnaNeural / ChristopherNeural).
-    - Subtitles: ASS animated karaoke subtitles in bottom third.
-    - STRICT RULE: Runs ONCE and produces ONE short. NEVER call this tool repeatedly.
+    - Voices: Soothing storybook narrator & sweet child voices.
+    - STRICT RULE: Runs ONCE and produces ONE short in ONE folder.
     """
+    if not _PRODUCTION_LOCK.acquire(blocking=False):
+        return "Notice: A Short production job is already actively running. Wait for it to finish before launching another."
     try:
-        # Pacing: 8-10 frames for ~25-35 seconds
-        num_frames = max(6, min(14, round(target_duration_seconds / 3.0)))
-        print(f"\n[AI Studio] Producing Single 9:16 YouTube Short: '{topic}' ({num_frames} frames, ~{target_duration_seconds}s target)...")
-        
+        # Realistic Short frame budget (~4.3s spoken+gap per frame) strictly targeting <= 55s (< 60s YouTube Shorts limit)
+        safe_target = min(max(float(target_duration_seconds or 45.0), 25.0), 54.0)
+        num_frames = max(6, min(12, round(safe_target / 4.3)))
+        print(f"\n[AI Studio] Producing Single 9:16 YouTube Short: '{topic}' ({num_frames} frames, target ~{safe_target:.0f}s, <60s limit)...")
+
         result = harness.run_production_pipeline(
             topic=topic if topic else None,
             num_frames=num_frames,
@@ -344,22 +352,24 @@ def produce_short_tool(
             use_local_images=True
         )
         final_video = result.get("final_video")
-        run_dir = result.get("run_dir")
+        run_dir = Path(result.get("run_dir"))
         duration = result.get("duration", 0)
         metadata = result.get("metadata", {})
-        
+
+        seo_pkg = metadata.get("formatted_package", "")
         return (
-            f"🎉 9:16 YouTube Short Production Complete!\n\n"
+            f"🎉 **9:16 YouTube Short Production Complete!**\n\n"
             f"- **Format**: 9:16 Vertical (720x1280)\n"
-            f"- **Title**: {metadata.get('youtube_title')}\n"
             f"- **Duration**: {duration:.1f} seconds ({num_frames} frames)\n"
             f"- **Folder**: `{run_dir}`\n"
             f"- **Final Video**: `{final_video}`\n"
-            f"- **Vertical 9:16 Thumbnail**: `{run_dir / 'thumbnail.jpg'}`\n\n"
-            f"✅ ONE single short produced. Production is 100% finished — do not call any other tools."
+            f"- **Thumbnail**: `{run_dir / 'thumbnail_with_title.jpg'}`\n\n"
+            f"{seo_pkg}"
         )
     except Exception as e:
         return f"Error producing short: {str(e)}"
+    finally:
+        _PRODUCTION_LOCK.release()
 
 @tool
 def generate_thumbnail_tool(run_id: str = "") -> str:

@@ -1,6 +1,8 @@
+import time
 import os
 import sys
 import json
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -9,11 +11,52 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
+from modules.seo_engine import generate_seo_package
+
 def format_chapter_time(seconds: float) -> str:
     """Formats seconds to YouTube chapter timestamp: M:SS or H:MM:SS"""
     mins = int(seconds // 60)
     secs = int(seconds % 60)
     return f"{mins}:{secs:02d}"
+
+
+def _ensure_stereo_44100(video_path: Path, staging_dir: Path) -> Path:
+    """
+    Validates that a segment MP4 has 44100Hz 2-channel Stereo AAC audio.
+    If mono or mismatched sample rate is detected, remuxes audio to 44.1kHz stereo
+    without re-encoding video so concat never corrupts Left/Right headphone channels.
+    """
+    probe_cmd = [
+        "ffprobe", "-v", "error", "-select_streams", "a:0",
+        "-show_entries", "stream=channels,sample_rate",
+        "-of", "csv=p=0", str(video_path)
+    ]
+    try:
+        out = subprocess.check_output(probe_cmd, stderr=subprocess.PIPE).decode().strip()
+        parts = [p.strip() for p in out.split(",")]
+        if len(parts) >= 2 and parts[0] == "44100" and parts[1] == "2":
+            return video_path
+        # ffprobe csv order follows stream field order or file order: check both orderings
+        if "44100" in parts and "2" in parts and len(parts) == 2:
+            return video_path
+    except Exception:
+        pass
+
+    staging_dir.mkdir(parents=True, exist_ok=True)
+    fixed_path = staging_dir / f"{video_path.stem}_stereo44k.mp4"
+    fix_cmd = [
+        "ffmpeg", "-y",
+        "-i", str(video_path),
+        "-c:v", "copy",
+        "-af", "aformat=sample_rates=44100:channel_layouts=stereo",
+        "-c:a", "aac",
+        "-ar", "44100",
+        "-ac", "2",
+        "-b:a", "192k",
+        str(fixed_path)
+    ]
+    proc = subprocess.run(fix_cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    return fixed_path if proc.returncode == 0 and fixed_path.exists() else video_path
 
 def assemble_final_video(
     story_data: dict,
@@ -42,9 +85,21 @@ def assemble_final_video(
     frame_list = story_data.get("frames", story_data.get("scenes", []))
 
     for i, clip_info in enumerate(animated_clips):
-        clip_path = Path(clip_info["clip_path"])
-        duration = clip_info["duration"]
-        fid = clip_info.get("frame_id", clip_info.get("scene_id", i + 1))
+        if isinstance(clip_info, (str, Path)):
+            clip_path = Path(clip_info)
+            fid = i + 1
+            try:
+                cmd_dur = ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", str(clip_path)]
+                proc = subprocess.run(cmd_dur, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                duration = float(proc.stdout.strip()) if proc.stdout.strip() else 3.0
+            except Exception:
+                duration = 3.0
+        elif isinstance(clip_info, dict):
+            clip_path = Path(clip_info["clip_path"])
+            duration = clip_info.get("duration", 3.0)
+            fid = clip_info.get("frame_id", clip_info.get("scene_id", i + 1))
+        else:
+            continue
         
         # Build descriptive chapter timestamp
         if i < len(frame_list):
@@ -54,9 +109,10 @@ def assemble_final_video(
         else:
             desc = f"Part {fid}"
 
-        # Only add chapter markers every ~15 seconds to avoid cluttering YouTube player
-        if i == 0 or current_time >= (len(chapters) * 15.0):
-            chapters.append(f"{format_chapter_time(current_time)} - {desc}...")
+        # For short-form / Shorts, do not inject fragmented dialogue snippets as chapters
+        if aspect_ratio != "9:16" and current_time >= 90.0:
+            if i == 0 or current_time >= (len(chapters) * 20.0):
+                chapters.append(f"{format_chapter_time(current_time)} - {desc}...")
 
         current_time += duration
 
@@ -73,7 +129,12 @@ def assemble_final_video(
         "-f", "concat",
         "-safe", "0",
         "-i", str(concat_list_file),
-        "-c", "copy",
+        "-c:v", "copy",
+        "-c:a", "aac",
+        "-ar", "44100",
+        "-ac", "2",
+        "-b:a", "192k",
+        "-movflags", "+faststart",
         str(raw_joined_video)
     ]
     subprocess.run(join_cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True)
@@ -87,10 +148,13 @@ def assemble_final_video(
         "-i", str(raw_joined_video),
         "-i", str(master_audio_path),
         "-vf", f"ass='{safe_sub_path}'",
+        "-af", "aformat=sample_rates=44100:channel_layouts=stereo",
         "-c:v", "h264_nvenc",
         "-preset", "p6",      # Pristine video quality
         "-cq", "18",          # High fidelity, zero compression blocks
         "-c:a", "aac",
+        "-ar", "44100",
+        "-ac", "2",
         "-b:a", "192k",
         "-shortest",
         "-movflags", "+faststart",
@@ -107,27 +171,27 @@ def assemble_final_video(
         if proc.returncode != 0:
             raise RuntimeError(f"Master assembly failed: {proc.stderr}")
 
-    # 3. Generate YouTube Metadata
+    # 3. Generate Search-Optimized YouTube Metadata & A/B Titles
     title = story_data.get("title", "Magical Bedtime Story for Children")
     moral = story_data.get("moral_lesson", "Kindness and teamwork make magic happen.")
-    tags = story_data.get("seo_tags", ["bedtime stories", "fairy tales", "kids cartoon", "3D animation"])
     
-    tag_prefix = "#Shorts " if aspect_ratio == "9:16" else ""
-    format_label = "YouTube Short" if aspect_ratio == "9:16" else "Bedtime Story For Kids"
-
-    description = (
-        f"{title} | {format_label}\n\n"
-        f"📖 Moral of the Story: {moral}\n\n"
-        f"Welcome to our wholesome world of 3D Pixar-style children stories! Join Barnaby Bear and friends on cute bedtime adventures.\n\n"
-        f"⏱️ Chapters:\n" + "\n".join(chapters) + "\n\n"
-        f"🔔 Subscribe for daily animated adventures & bedtime stories for kids!\n\n"
-        f"{tag_prefix}#KidsStories #BedtimeStories #CartoonAnimation #PixarStyle #ToddlerStories"
+    seo_pack = generate_seo_package(
+        title=title,
+        aspect_ratio=aspect_ratio,
+        duration_sec=current_time,
+        moral_lesson=moral,
+        character_bible=story_data.get("character_bible"),
+        chapters=chapters if aspect_ratio != "9:16" else [],
+        frames=frame_list
     )
 
     metadata = {
-        "youtube_title": f"{title} | {format_label} | Cartoon Animation",
-        "youtube_description": description,
-        "youtube_tags": tags + ["bedtime story", "kids stories", "shorts", "3d cartoon", "toddler animation", "sleep story"],
+        "youtube_title": seo_pack["youtube_title"],
+        "ab_titles": seo_pack["ab_titles"],
+        "youtube_description": seo_pack["youtube_description"],
+        "youtube_tags": seo_pack["youtube_tags"],
+        "gemini_thumbnail_prompt": seo_pack["gemini_thumbnail_prompt"],
+        "formatted_package": seo_pack["formatted_package"],
         "chapters": chapters,
         "aspect_ratio": aspect_ratio,
         "final_video_path": str(output_video_path),
@@ -178,6 +242,7 @@ def stitch_runs_into_omnibus(run_dirs: list, output_run_dir: Path, title: str = 
             except Exception:
                 pass
 
+        v_path = _ensure_stereo_44100(v_path, output_run_dir / "_stereo_staging")
         chapters.append(f"{format_chapter_time(total_time)} - Chapter {idx + 1}: {run_title.split('|')[0].strip()}")
         safe_path = str(v_path.resolve()).replace("\\", "/")
         lines.append(f"file '{safe_path}'")
@@ -195,10 +260,16 @@ def stitch_runs_into_omnibus(run_dirs: list, output_run_dir: Path, title: str = 
         "-f", "concat",
         "-safe", "0",
         "-i", str(concat_list),
-        "-c", "copy",
+        "-c:v", "copy",
+        "-c:a", "aac",
+        "-ar", "44100",
+        "-ac", "2",
+        "-b:a", "192k",
+        "-movflags", "+faststart",
         str(final_video)
     ]
     proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    shutil.rmtree(output_run_dir / "_stereo_staging", ignore_errors=True)
     if proc.returncode != 0:
         raise RuntimeError(f"Omnibus concatenation failed: {proc.stderr}")
 
@@ -231,7 +302,8 @@ def stitch_chapter_files(
     chapter_video_paths: list,
     output_run_dir: Path,
     chapter_titles: list,
-    title: str = "WhimsyWand Bedtime Stories 30-Minute Omnibus"
+    title: str = "WhimsyWand Bedtime Stories 30-Minute Omnibus",
+    all_story_packages: list = None
 ) -> dict:
     """
     Concatenates multiple chapter MP4 files located in the SAME run directory into final_video.mp4.
@@ -261,8 +333,21 @@ def stitch_chapter_files(
         except Exception:
             dur = 60.0
 
-        c_title = chapter_titles[idx] if idx < len(chapter_titles) else f"Chapter {idx + 1}"
-        chapters.append(f"{format_chapter_time(total_time)} - Chapter {idx + 1}: {c_title}")
+        raw_c_title = chapter_titles[idx] if idx < len(chapter_titles) else f"Chapter {idx + 1}"
+        if "welcome" in raw_c_title.lower():
+            c_title = "Welcome & Tonight's Adventure"
+        else:
+            from modules.seo_engine import clean_concept_title
+            c_title = clean_concept_title(raw_c_title, max_len=45)
+
+        has_intro = bool(chapter_titles and "welcome" in chapter_titles[0].lower())
+        if idx == 0 and has_intro:
+            chapters.append(f"{format_chapter_time(total_time)} - {c_title}")
+        elif has_intro:
+            chapters.append(f"{format_chapter_time(total_time)} - Chapter {idx}: {c_title}")
+        else:
+            chapters.append(f"{format_chapter_time(total_time)} - Chapter {idx + 1}: {c_title}")
+        cp = _ensure_stereo_44100(cp, output_run_dir / "_stereo_staging")
         safe_path = str(cp.resolve()).replace("\\", "/")
         lines.append(f"file '{safe_path}'")
         total_time += dur
@@ -279,43 +364,34 @@ def stitch_chapter_files(
         "-f", "concat",
         "-safe", "0",
         "-i", str(concat_list),
-        "-c", "copy",
+        "-c:v", "copy",
+        "-c:a", "aac",
+        "-ar", "44100",
+        "-ac", "2",
+        "-b:a", "192k",
         "-movflags", "+faststart",
         str(final_video)
     ]
     proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    shutil.rmtree(output_run_dir / "_stereo_staging", ignore_errors=True)
     if proc.returncode != 0:
         raise RuntimeError(f"Omnibus concatenation failed: {proc.stderr}")
 
-    dur_mins = int(round(total_time / 60.0))
-    dur_label = f"{dur_mins}-Min " if dur_mins >= 2 else ""
-
-    clean_title = title.split("|")[0].strip()
-    for delim in ["—", "–", ": "]:
-        if delim in clean_title and len(clean_title.split(delim)[0]) > 8:
-            clean_title = clean_title.split(delim)[0].strip()
-            break
-    if len(clean_title) > 48:
-        clean_title = clean_title[:45].rsplit(" ", 1)[0].strip()
-
-    youtube_title = f"{clean_title} 🌙 {dur_label}Soothing Bedtime Stories For Kids | Cartoon Animation"
-
-    description = (
-        f"{clean_title} 🌙 | {dur_label}Soothing Bedtime Story For Kids\n\n"
-        f"Put this on when your little one is fighting sleep! A gentle bedtime journey through enchanted dreamlands with Barnaby Bear, Pip the Dragon, and friends.\n\n"
-        f"⏱️ Chapters & Sleep Timestamps:\n" + "\n".join(chapters) + "\n\n"
-        f"✨ Features:\n"
-        f"• 100% Sweet Child Voices\n"
-        f"• Soothing Disney/Pixar-style animations with slow camera drifts\n"
-        f"• Calming acoustic lullaby background music box\n\n"
-        f"🔔 Subscribe to WhimsyWand Tales (@WhimsyWandTales) for weekly magical bedtime stories!\n\n"
-        f"#BedtimeStories #KidsStories #SleepStory #ToddlerBedtime #WhimsyWandTales"
+    seo_pack = generate_seo_package(
+        title=title,
+        aspect_ratio="16:9",
+        duration_sec=total_time,
+        chapters=chapters,
+        all_story_packages=all_story_packages
     )
 
     metadata = {
-        "youtube_title": youtube_title,
-        "youtube_description": description,
-        "youtube_tags": list(all_tags),
+        "youtube_title": seo_pack["youtube_title"],
+        "ab_titles": seo_pack["ab_titles"],
+        "youtube_description": seo_pack["youtube_description"],
+        "youtube_tags": seo_pack["youtube_tags"],
+        "gemini_thumbnail_prompt": seo_pack["gemini_thumbnail_prompt"],
+        "formatted_package": seo_pack["formatted_package"],
         "chapters": chapters,
         "aspect_ratio": "16:9",
         "final_video_path": str(final_video),

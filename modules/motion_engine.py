@@ -17,6 +17,27 @@ from config import (
     LONG_HEIGHT
 )
 
+def calculate_scene_duration(
+    voice_dur: float,
+    min_duration_sec: float = 0.0,
+    aspect_ratio: str = "16:9",
+) -> float:
+    """
+    Ensures synchronized, natural pacing across video, subtitles, and dialogue tracks:
+    - 9:16 Shorts use a crisp 0.45s gap so every Short stays tightly engaging & < 60s.
+    - 16:9 Bedtime Stories use a gentle 1.25s soothing lullaby breath (capped at +1.8s).
+    """
+    if aspect_ratio == "9:16":
+        post_pause = 0.45
+        max_pad = 0.65
+    else:
+        post_pause = 1.25
+        max_pad = 1.80
+
+    if min_duration_sec > 0:
+        return round(min(max(voice_dur + post_pause, min_duration_sec), voice_dur + max_pad), 3)
+    return round(voice_dur + post_pause, 3)
+
 def build_smooth_motion_filter(
     motion_type: str,
     duration_sec: float,
@@ -24,56 +45,65 @@ def build_smooth_motion_filter(
     fps: int = 30
 ) -> str:
     """
-    Constructs cinematic, jitter-free FFmpeg camera motion filters.
-    Applies real visible progressive camera motion (zoom in, zoom out, pan) across the full clip duration.
-    Supports both 9:16 vertical shorts and 16:9 widescreen.
+    Constructs cinematic, 100% jitter-free FFmpeg camera motion filters.
+    Operates on a high-resolution 2.5K canvas to eliminate subpixel rounding jitter,
+    guaranteeing visible, butter-smooth camera movement with zero shaking.
     """
-    total_frames = max(int(duration_sec * fps), 30)
+    total_frames = max(int(round(duration_sec * fps)), 30)
     
     if aspect_ratio == "9:16":
         out_w, out_h = SHORTS_WIDTH, SHORTS_HEIGHT      # 720x1280
-        scale_w, scale_h = 1080, 1920                   # Pre-scale for zero jitter
+        scale_w, scale_h = 1440, 2560                   # 2.5K vertical canvas for zero jitter
     else:
         out_w, out_h = LONG_WIDTH, LONG_HEIGHT          # 1280x720
-        scale_w, scale_h = 1920, 1080
+        scale_w, scale_h = 2560, 1440                   # 2.5K horizontal canvas for zero jitter
 
-    # Progressive step per frame across total_frames
-    zoom_step = round(0.18 / max(total_frames, 1), 6)
-    pan_step = round(60.0 / max(total_frames, 1), 3)
+    # Perceptible, gentle cinematic drift step per frame (total zoom range: 1.0 to 1.25)
+    zoom_step = round(0.25 / max(total_frames, 1), 6)
 
-    if motion_type == "zoom_in_slow":
-        # Smooth slow push-in towards center (from 1.00 to ~1.20)
+    clean_motion = (motion_type or "zoom_in_slow").lower()
+
+    if clean_motion in ["zoom_in_slow", "zoom_in", "push_in"]:
+        # Silky smooth slow push-in towards character center
         filter_str = (
             f"scale={scale_w}:{scale_h}:force_original_aspect_ratio=increase,"
             f"crop={scale_w}:{scale_h},"
-            f"zoompan=z='min(zoom+{zoom_step},1.22)':d={total_frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s={out_w}x{out_h}:fps={fps}"
+            f"zoompan=z='min(zoom+{zoom_step},1.25)':d={total_frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s={out_w}x{out_h}:fps={fps}"
         )
-    elif motion_type == "zoom_out_slow":
-        # Smooth pull-back (from ~1.20 down towards 1.02)
+    elif clean_motion in ["zoom_out_slow", "zoom_out", "pull_out", "reveal"]:
+        # Silky smooth gentle reveal pull-back
         filter_str = (
             f"scale={scale_w}:{scale_h}:force_original_aspect_ratio=increase,"
             f"crop={scale_w}:{scale_h},"
-            f"zoompan=z='if(lte(on,1),1.20,max(1.001,zoom-{zoom_step}))':d={total_frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s={out_w}x{out_h}:fps={fps}"
+            f"zoompan=z='if(lte(on,1),1.25,max(1.001,zoom-{zoom_step}))':d={total_frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s={out_w}x{out_h}:fps={fps}"
         )
-    elif motion_type == "pan_right":
-        # Smooth gentle drift right
+    elif clean_motion in ["pan_right", "drift_right"]:
+        # Smooth horizontal drift to the right
         filter_str = (
             f"scale={scale_w}:{scale_h}:force_original_aspect_ratio=increase,"
             f"crop={scale_w}:{scale_h},"
-            f"zoompan=z='1.12':d={total_frames}:x='if(lte(on,1),0,min(x+{pan_step},iw-iw/zoom))':y='ih/2-(ih/zoom/2)':s={out_w}x{out_h}:fps={fps}"
+            f"zoompan=z='1.15':d={total_frames}:x='min(on*(iw-iw/zoom)/{total_frames},iw-iw/zoom)':y='ih/2-(ih/zoom/2)':s={out_w}x{out_h}:fps={fps}"
         )
-    elif motion_type == "pan_left":
-        # Smooth gentle drift left
+    elif clean_motion in ["pan_left", "drift_left"]:
+        # Smooth horizontal drift to the left
         filter_str = (
             f"scale={scale_w}:{scale_h}:force_original_aspect_ratio=increase,"
             f"crop={scale_w}:{scale_h},"
-            f"zoompan=z='1.12':d={total_frames}:x='if(lte(on,1),iw-iw/zoom,max(x-{pan_step},0))':y='ih/2-(ih/zoom/2)':s={out_w}x{out_h}:fps={fps}"
+            f"zoompan=z='1.15':d={total_frames}:x='max(iw-iw/zoom-on*(iw-iw/zoom)/{total_frames},0)':y='ih/2-(ih/zoom/2)':s={out_w}x{out_h}:fps={fps}"
         )
-    else:  # default gentle zoom in
+    elif clean_motion in ["steady", "static", "still", "focus"]:
+        # Motionless cinematic frame with gentle static framing
         filter_str = (
             f"scale={scale_w}:{scale_h}:force_original_aspect_ratio=increase,"
             f"crop={scale_w}:{scale_h},"
-            f"zoompan=z='min(zoom+{zoom_step},1.22)':d={total_frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s={out_w}x{out_h}:fps={fps}"
+            f"zoompan=z='1.05':d={total_frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s={out_w}x{out_h}:fps={fps}"
+        )
+    else:
+        # Default gentle zoom in
+        filter_str = (
+            f"scale={scale_w}:{scale_h}:force_original_aspect_ratio=increase,"
+            f"crop={scale_w}:{scale_h},"
+            f"zoompan=z='min(zoom+{zoom_step},1.25)':d={total_frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s={out_w}x{out_h}:fps={fps}"
         )
 
     return filter_str
@@ -90,8 +120,12 @@ def animate_frame_image(
 ) -> Path:
     """
     Converts a static illustration into a dynamic 30fps clip using GPU-accelerated NVENC.
-    Guarantees exact audio duration lock and butter-smooth continuous camera motion.
+    Feeds image directly to zoompan to produce continuous smooth camera zoom/pan.
     """
+    if output_path.exists() and output_path.stat().st_size > 1024:
+        print(f" -> Clip {output_path.name} already exists, skipping animation.")
+        return output_path
+
     filter_expr = build_smooth_motion_filter(motion_type, duration_sec, aspect_ratio=aspect_ratio, fps=VIDEO_FPS)
 
     cmd = [
@@ -100,7 +134,7 @@ def animate_frame_image(
         "-vf", filter_expr,
         "-t", f"{duration_sec:.3f}",
         "-c:v", "h264_nvenc",
-        "-preset", "p6",      # Higher quality preset
+        "-preset", "p6",      # Pristine video quality preset
         "-cq", "18",          # High fidelity, low compression artifacts
         "-pix_fmt", "yuv420p",
         str(output_path)
@@ -108,7 +142,7 @@ def animate_frame_image(
 
     proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     if proc.returncode != 0:
-        # Fallback to libx264 if NVENC busy
+        # Fallback to software libx264 if NVENC is busy
         cmd[cmd.index("h264_nvenc")] = "libx264"
         cmd[cmd.index("-preset") + 1] = "medium"
         cmd[cmd.index("-cq")] = "-crf"
@@ -129,12 +163,12 @@ def animate_all_frames(
     min_duration_sec: float = 0.0
 ) -> list:
     """
-    Animates all frame images matching each frame's exact spoken audio duration.
+    Animates all frame images matching each frame's spoken audio duration with natural lullaby pacing.
     """
     if scenes_dir is None:
         scenes_dir = SCENES_DIR
     animated_clips = []
-    print(f"\n[Motion Engine] Animating {len(frames)} frames ({aspect_ratio}, smooth slow zoom/pan, NVENC 30fps)...")
+    print(f"\n[Motion Engine] Animating {len(frames)} frames ({aspect_ratio}, visible smooth motion, NVENC 30fps)...")
 
     # Map durations from voice metadata
     dur_map = {}
@@ -146,7 +180,7 @@ def animate_all_frames(
         fid = frame.get("frame_id", frame.get("scene_id", idx + 1))
         motion = frame.get("camera_motion", "zoom_in_slow")
         voice_dur = dur_map.get(fid, 3.0)
-        dur = max(voice_dur + 0.8, min_duration_sec) if min_duration_sec > 0 else (voice_dur + 0.8)
+        dur = calculate_scene_duration(voice_dur, min_duration_sec, aspect_ratio=aspect_ratio)
 
         # Look for frame_01.jpg or scene_1.jpg
         img_path = scenes_dir / f"frame_{fid:02d}.jpg"
@@ -163,14 +197,3 @@ def animate_all_frames(
 
 # Alias for backward compatibility
 animate_all_scenes = animate_all_frames
-
-if __name__ == "__main__":
-    print("Testing upgraded Motion Engine...")
-    test_img = BASE_DIR / "output" / "evaluations" / "preview_agent_image.jpg"
-    if not test_img.exists():
-        test_img = list(SCENES_DIR.glob("*.jpg"))[0] if list(SCENES_DIR.glob("*.jpg")) else None
-    
-    if test_img and test_img.exists():
-        test_out = BASE_DIR / "output" / "evaluations" / "test_smooth_motion.mp4"
-        animate_frame_image(test_img, test_out, duration_sec=3.0, motion_type="zoom_in_slow", aspect_ratio="9:16")
-        print(f"SUCCESS: Generated test smooth clip at {test_out}")

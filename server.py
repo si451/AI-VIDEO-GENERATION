@@ -93,8 +93,8 @@ def get_stats():
         "total_videos": len(runs),
         "total_runtime_seconds": round(total_duration, 2),
         "gpu_model": torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU",
-        "active_model": "Yntec/DisneyPixarCartoon768 (Local SD 1.5)",
-        "voice_engine": "Edge-TTS Neural Child Voices"
+        "active_model": "songkey/disney-pixar-cartoon-b + sd-vae-ft-mse (FreeU + DPM++ Karras)",
+        "voice_engine": "Soothing Storybook & Child Neural Voices (44.1kHz Stereo Warm EQ)"
     }
 
 @app.get("/api/runs")
@@ -227,12 +227,12 @@ def get_run_details(run_id: str):
 
 def _run_agent_worker(job_id: str, message: str, thread_id: str):
     from modules.conversation_manager import append_message
-    aspect = "9:16" if ("9:16" in message or "short" in message.lower()) else "16:9"
-    tracker.start_job(job_id=job_id, title=message[:50], total_frames=15, aspect_ratio=aspect)
     try:
         reply = run_agent_message(message, thread_id=thread_id)
         append_message(thread_id, "assistant", reply)
-        if tracker.is_active:
+        if isinstance(reply, str) and (reply.startswith("Error ") or reply.startswith("Error producing") or reply.startswith("❌")):
+            tracker.fail_job(reply)
+        elif tracker.is_active:
             tracker.complete_job(reply=reply)
         else:
             tracker.latest_reply = reply
@@ -267,22 +267,28 @@ def delete_single_conv(conv_id: str):
     ok = delete_conversation(conv_id)
     return {"status": "deleted" if ok else "not_found"}
 
+_CHAT_LAUNCH_LOCK = threading.Lock()
+
 @app.post("/api/agent/chat")
 def chat_with_agent(req: ChatRequest):
     job_id = str(uuid.uuid4())[:8]
     thread_id = req.thread_id or "default_user"
     from modules.conversation_manager import append_message
-    append_message(thread_id, "user", req.message)
 
-    if tracker.is_active:
-        busy_msg = f"A production task is already running: {tracker.detail}"
-        append_message(thread_id, "assistant", f"⏳ {busy_msg}")
-        return {
-            "status": "busy",
-            "job_id": tracker.job_id,
-            "message": busy_msg
-        }
-    
+    with _CHAT_LAUNCH_LOCK:
+        if tracker.is_active:
+            append_message(thread_id, "user", req.message)
+            busy_msg = f"A production task is already running: {tracker.detail}"
+            append_message(thread_id, "assistant", f"⏳ {busy_msg}")
+            return {
+                "status": "busy",
+                "job_id": tracker.job_id,
+                "message": busy_msg
+            }
+        aspect = "9:16" if ("9:16" in req.message or "short" in req.message.lower()) else "16:9"
+        tracker.start_job(job_id=job_id, title=req.message[:50], total_frames=15, aspect_ratio=aspect)
+
+    append_message(thread_id, "user", req.message)
     t = threading.Thread(
         target=_run_agent_worker,
         args=(job_id, req.message, thread_id),

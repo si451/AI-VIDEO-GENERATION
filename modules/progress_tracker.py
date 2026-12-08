@@ -41,9 +41,38 @@ class ProgressTracker:
         self.run_dir: Optional[str] = None
         self._load_persisted_state()
 
+    def _as_dict(self) -> Dict[str, Any]:
+        elapsed = round(time.time() - self.start_time, 1) if self.start_time > 0 and (self.is_active or self.progress_percent > 0) else 0.0
+        estimated_remaining = 0.0
+        if self.is_active and self.progress_percent > 5 and elapsed > 2:
+            remaining_pct = 100 - self.progress_percent
+            time_per_pct = elapsed / self.progress_percent
+            estimated_remaining = round(remaining_pct * time_per_pct, 1)
+        
+        return {
+            "is_active": self.is_active,
+            "job_id": self.job_id,
+            "title": self.title,
+            "aspect_ratio": self.aspect_ratio,
+            "current_stage": self.current_stage,
+            "stage_title": self.stage_title,
+            "detail": self.detail,
+            "progress_percent": self.progress_percent,
+            "current_frame": self.current_frame,
+            "total_frames": self.total_frames,
+            "start_time": self.start_time,
+            "elapsed_seconds": elapsed,
+            "estimated_remaining_seconds": estimated_remaining,
+            "stages": self.stages,
+            "error": self.error,
+            "latest_reply": self.latest_reply,
+            "final_video_url": self.final_video_url,
+            "run_dir": self.run_dir
+        }
+
     def _persist(self):
         try:
-            data = self.to_dict()
+            data = self._as_dict()
             with open(STATE_FILE, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2)
         except Exception:
@@ -54,25 +83,40 @@ class ProgressTracker:
             try:
                 with open(STATE_FILE, "r", encoding="utf-8") as f:
                     data = json.load(f)
-                    # If loaded from disk and was active long ago (> 30 mins), mark finished/idle
-                    if data.get("is_active") and time.time() - data.get("start_time", 0) > 1800:
-                        data["is_active"] = False
-                    self.is_active = data.get("is_active", False)
-                    self.job_id = data.get("job_id")
-                    self.title = data.get("title", "Production Run")
-                    self.aspect_ratio = data.get("aspect_ratio", "16:9")
+                
+                # If server is booting up and previous job was marked active, that process has died!
+                # Mark it as interrupted so the Studio UI never freezes on stale progress!
+                was_active = data.get("is_active", False)
+                self.is_active = False
+                self.job_id = data.get("job_id")
+                self.title = data.get("title", "Production Run")
+                self.aspect_ratio = data.get("aspect_ratio", "16:9")
+                
+                if was_active:
+                    self.current_stage = "failed"
+                    self.stage_title = "⚠️ Production Interrupted"
+                    self.detail = "Previous process was interrupted. Ready for new production."
+                    self.error = "Process interrupted."
+                    self.progress_percent = data.get("progress_percent", 0)
+                else:
                     self.current_stage = data.get("current_stage", "idle")
                     self.stage_title = data.get("stage_title", "Idle")
-                    self.detail = data.get("detail", "")
+                    self.detail = data.get("detail", "Ready for next production")
                     self.progress_percent = data.get("progress_percent", 0)
-                    self.current_frame = data.get("current_frame", 0)
-                    self.total_frames = data.get("total_frames", 0)
-                    self.start_time = data.get("start_time", time.time())
-                    self.stages = data.get("stages", [dict(s) for s in DEFAULT_STAGES])
                     self.error = data.get("error")
-                    self.latest_reply = data.get("latest_reply")
-                    self.final_video_url = data.get("final_video_url")
-                    self.run_dir = data.get("run_dir")
+
+                self.current_frame = data.get("current_frame", 0)
+                self.total_frames = data.get("total_frames", 0)
+                self.start_time = data.get("start_time", time.time())
+                self.stages = data.get("stages", [dict(s) for s in DEFAULT_STAGES])
+                if was_active:
+                    for s in self.stages:
+                        if s.get("status") == "in_progress":
+                            s["status"] = "failed"
+                self.latest_reply = data.get("latest_reply")
+                self.final_video_url = data.get("final_video_url")
+                self.run_dir = data.get("run_dir")
+                self._persist()
             except Exception:
                 pass
 
@@ -164,34 +208,7 @@ class ProgressTracker:
             self._persist()
 
     def to_dict(self) -> Dict[str, Any]:
-        elapsed = round(time.time() - self.start_time, 1) if self.start_time > 0 and (self.is_active or self.progress_percent > 0) else 0.0
-        
-        # Estimate remaining time based on current percent & elapsed
-        estimated_remaining = 0.0
-        if self.is_active and self.progress_percent > 5 and elapsed > 2:
-            remaining_pct = 100 - self.progress_percent
-            time_per_pct = elapsed / self.progress_percent
-            estimated_remaining = round(remaining_pct * time_per_pct, 1)
-        
-        return {
-            "is_active": self.is_active,
-            "job_id": self.job_id,
-            "title": self.title,
-            "aspect_ratio": self.aspect_ratio,
-            "current_stage": self.current_stage,
-            "stage_title": self.stage_title,
-            "detail": self.detail,
-            "progress_percent": self.progress_percent,
-            "current_frame": self.current_frame,
-            "total_frames": self.total_frames,
-            "elapsed_seconds": elapsed,
-            "estimated_remaining_seconds": estimated_remaining,
-            "stages": self.stages,
-            "error": self.error,
-            "latest_reply": self.latest_reply,
-            "final_video_url": self.final_video_url,
-            "run_dir": self.run_dir
-        }
+        return self._as_dict()
 
 tracker = ProgressTracker()
 

@@ -1,3 +1,4 @@
+import time
 import os
 import sys
 import json
@@ -19,7 +20,7 @@ if sys.platform == "win32":
     except Exception:
         pass
 
-from config import OUTPUT_DIR, MEMORY_DIR
+from config import OUTPUT_DIR, MEMORY_DIR, VOICE_MAP
 from modules.competitor_engine import analyze_competitors
 from modules.story_engine import generate_story
 from modules.tts_engine import generate_all_scene_voices
@@ -29,6 +30,7 @@ from modules.subtitle_engine import generate_styled_ass
 from modules.audio_mixer import mix_story_audio
 from modules.assembler import assemble_final_video
 from modules.thumbnail_engine import generate_video_thumbnail
+from modules.intro_engine import create_intro_clip
 from modules.progress_tracker import tracker
 
 RUNS_DIR = OUTPUT_DIR / "runs"
@@ -112,11 +114,11 @@ def run_production_pipeline(
     with open(run_dir / "story_package.json", "w", encoding="utf-8") as f:
         json.dump(story_data, f, indent=2, ensure_ascii=False)
 
-    # STEP 2: Multi-Character Voiceover with Word Timestamps (STRICT CHILD VOICES ONLY)
-    tracker.update_stage("voice", "🎙️ Child Voiceover & Dialogue", f"Synthesizing {len(frames)} child voices (AnaNeural & ChristopherNeural)...", 35)
-    print("\n[Step 2/6] Generating Child-Only Dialogue & Narration (Edge-TTS)...")
-    voice_metadata = generate_all_scene_voices(frames, character_bible=char_bible, output_audio_dir=audio_dir)
-    print(f" -> Generated {len(voice_metadata)} child voice tracks.")
+    # STEP 2: Multi-Character Voiceover with Word Timestamps (SOOTHING STORYBOOK & CHILD VOICES)
+    tracker.update_stage("voice", "🎙️ Soothing Storyteller & Child Voices", f"Synthesizing {len(frames)} calm gentle voices (Ava, Ana & Maisie)...", 35)
+    print("\n[Step 2/6] Generating Soothing Dialogue & Narration (Edge-TTS)...")
+    voice_metadata = generate_all_scene_voices(frames, character_bible=char_bible, output_audio_dir=audio_dir, aspect_ratio=aspect_ratio)
+    print(f" -> Generated {len(voice_metadata)} soothing voice tracks.")
 
     # STEP 3: Generate Local 3D Disney/Pixar Illustrations (No Repetitions)
     tracker.update_stage("visuals", "🎨 Rendering 3D Disney/Pixar Frames", f"Generating {len(frames)} frames locally on RTX 2050 ({aspect_ratio})...", 45)
@@ -142,8 +144,14 @@ def run_production_pipeline(
     print(f"\n[Step 4/6] Animating Frames with Smooth Slow Zoom/Pan (NVENC 30fps)...")
     clip_paths = animate_all_frames(frames, voice_metadata, aspect_ratio=aspect_ratio, scenes_dir=scenes_dir, min_duration_sec=min_duration_sec)
 
+    from modules.motion_engine import calculate_scene_duration
     animated_clips = []
-    dur_map = {v.get("frame_id", v.get("scene_id", i+1)): max(v["duration"] + 0.8, min_duration_sec) if min_duration_sec > 0 else (v["duration"] + 0.8) for i, v in enumerate(voice_metadata)}
+    dur_map = {
+        v.get("frame_id", v.get("scene_id", i + 1)): calculate_scene_duration(
+            v["duration"], min_duration_sec, aspect_ratio=aspect_ratio
+        )
+        for i, v in enumerate(voice_metadata)
+    }
     for idx, cp in enumerate(clip_paths):
         fid = frames[idx].get("frame_id", idx + 1)
         animated_clips.append({
@@ -160,7 +168,7 @@ def run_production_pipeline(
     generate_styled_ass(frames, voice_metadata, subtitles_ass, aspect_ratio=aspect_ratio, min_duration_sec=min_duration_sec)
 
     master_audio = audio_dir / "master_audio.mp3"
-    mix_story_audio(frames, voice_metadata, master_audio, audio_dir=audio_dir, min_duration_sec=min_duration_sec)
+    mix_story_audio(frames, voice_metadata, master_audio, audio_dir=audio_dir, min_duration_sec=min_duration_sec, aspect_ratio=aspect_ratio)
 
     # STEP 6: Master Assembly (NVENC GPU Stitching & YouTube Metadata)
     tracker.update_stage("assembly", "🎞️ NVENC Master Video Assembly", "Encoding final 1080p MP4 via NVIDIA hardware...", 94)
@@ -191,8 +199,18 @@ def run_production_pipeline(
     print(f" -> Total Duration: {metadata.get('total_duration_sec', 0):.2f} seconds")
     print(f" -> Run Package: {run_dir.resolve()}")
 
+    seo_text = metadata.get("formatted_package", "")
+    full_reply = (
+        f"🎉 **Full Video Production Complete!**\n"
+        f"- **Format**: {aspect_ratio} ({'YouTube Short' if aspect_ratio == '9:16' else 'Long Episode'})\n"
+        f"- **Duration**: {metadata.get('total_duration_sec', 0):.1f}s\n"
+        f"- **Folder**: `{run_dir.name}`\n"
+        f"- **Video**: `{final_video.name}`\n\n"
+        f"{seo_text}"
+    )
+
     tracker.complete_job(
-        reply=f"🎉 Full Video Production Complete!\n- Title: {metadata.get('youtube_title')}\n- Duration: {metadata.get('total_duration_sec', 0):.1f}s\n- Video: {final_video.name}",
+        reply=full_reply,
         video_url=f"/media/runs/{run_dir.name}/final_video.mp4",
         run_dir=str(run_dir)
     )
@@ -299,14 +317,15 @@ def run_omnibus_pipeline(
 
     # 2. Mathematical Target Scaling
     # Automatically adapt chapters and frames to strictly match the requested target duration.
-    # At ~12.0 seconds per bedtime frame (with rich soothing 25-word dialogue):
+    # At engaging bedtime cadence (~7.8s per frame including 1.25s lullaby breathing gap):
     target_total_sec = target_duration_minutes * 60.0
-    total_target_frames = max(5, int(round(target_total_sec / 12.0)))
+    est_sec_per_frame = 7.8
+    total_target_frames = max(5, int(round(target_total_sec / est_sec_per_frame)))
 
     if not chapter_topics or len(parsed_chapters) <= 1:
         if target_duration_minutes <= 6.0:
             num_chapters = 1
-            frames_per_chapter = min(total_target_frames, 25)
+            frames_per_chapter = min(total_target_frames, 28)
         elif target_duration_minutes <= 12.0:
             num_chapters = 2
             frames_per_chapter = max(10, int(round(total_target_frames / 2)))
@@ -315,7 +334,7 @@ def run_omnibus_pipeline(
             frames_per_chapter = max(10, int(round(total_target_frames / 3)))
         else:
             num_chapters = 5
-            frames_per_chapter = max(15, int(round(total_target_frames / 5)))
+            frames_per_chapter = max(12, int(round(total_target_frames / 5)))
     else:
         num_chapters = max(1, len(parsed_chapters))
         frames_per_chapter = max(5, int(round(total_target_frames / num_chapters)))
@@ -336,6 +355,8 @@ def run_omnibus_pipeline(
     chapter_video_paths = []
     chapter_titles = []
     all_story_packages = []
+    cumulative_chapter_sec = 0.0
+    cumulative_frames_rendered = 0
 
     print("\n" + "="*75)
     print(f"   AI BEDTIME OMNIBUS PRODUCTION: SINGLE FOLDER SCALABLE PIPELINE")
@@ -350,15 +371,24 @@ def run_omnibus_pipeline(
         ch_theme = cfg["theme"]
         chapter_titles.append(ch_title)
 
+        # Dynamically converge remaining chapter frame counts from observed chapter durations
+        ch_frames_target = frames_per_chapter
+        if ch_idx > 0 and cumulative_frames_rendered > 0 and target_duration_minutes >= 8.0:
+            observed_sec_per_frame = cumulative_chapter_sec / cumulative_frames_rendered
+            remaining_chapters = num_chapters - ch_idx
+            remaining_target_sec = max(60.0, target_total_sec - cumulative_chapter_sec - 12.0)
+            desired_sec_this_chapter = remaining_target_sec / remaining_chapters
+            ch_frames_target = max(8, min(32, int(round(desired_sec_this_chapter / max(6.0, observed_sec_per_frame)))))
+
         tracker.update_stage(
             "script",
             f"✍️ Scripting Chapter {ch_num}/{num_chapters}: {ch_title}",
-            f"Writing {frames_per_chapter} frames (~{effective_seconds_per_scene:.1f}s scene pacing)...",
+            f"Writing {ch_frames_target} frames (~{effective_seconds_per_scene:.1f}s scene pacing)...",
             10 + int((ch_idx / num_chapters) * 20)
         )
 
-        print(f"\n[Omnibus Chapter {ch_num}/{num_chapters}] Writing Script: {ch_title} ({frames_per_chapter} frames)...")
-        ch_story = generate_story(prompt_or_topic=ch_theme, num_frames=frames_per_chapter, aspect_ratio=aspect_ratio)
+        print(f"\n[Omnibus Chapter {ch_num}/{num_chapters}] Writing Script: {ch_title} ({ch_frames_target} frames)...")
+        ch_story = generate_story(prompt_or_topic=ch_theme, num_frames=ch_frames_target, aspect_ratio=aspect_ratio)
         ch_frames = ch_story.get("frames", ch_story.get("scenes", []))
         ch_bible = ch_story.get("character_bible", {})
         all_story_packages.append(ch_story)
@@ -370,8 +400,8 @@ def run_omnibus_pipeline(
             f"Synthesizing sweet child voices ({ch_title})...",
             30 + int((ch_idx / num_chapters) * 15)
         )
-        print(f"[Omnibus Chapter {ch_num}/{num_chapters}] Generating Child Voices...")
-        ch_voice_metadata = generate_all_scene_voices(ch_frames, character_bible=ch_bible, output_audio_dir=audio_dir)
+        print(f"[Omnibus Chapter {ch_num}/{num_chapters}] Generating Soothing Voices...")
+        ch_voice_metadata = generate_all_scene_voices(ch_frames, character_bible=ch_bible, output_audio_dir=audio_dir, aspect_ratio=aspect_ratio)
 
         # 2. Local 3D Disney/Pixar illustrations into scenes_dir
         tracker.update_stage(
@@ -411,7 +441,13 @@ def run_omnibus_pipeline(
         )
 
         animated_clips = []
-        dur_map = {v.get("frame_id", v.get("scene_id", i+1)): max(v["duration"] + 0.8, effective_seconds_per_scene) for i, v in enumerate(ch_voice_metadata)}
+        from modules.motion_engine import calculate_scene_duration
+        dur_map = {
+            v.get("frame_id", v.get("scene_id", i + 1)): calculate_scene_duration(
+                v["duration"], effective_seconds_per_scene, aspect_ratio=aspect_ratio
+            )
+            for i, v in enumerate(ch_voice_metadata)
+        }
         for idx, cp in enumerate(clip_paths):
             fid = ch_frames[idx].get("frame_id", idx + 1)
             animated_clips.append({
@@ -430,11 +466,12 @@ def run_omnibus_pipeline(
             ch_voice_metadata,
             ch_master_audio,
             audio_dir=audio_dir,
-            min_duration_sec=effective_seconds_per_scene
+            min_duration_sec=effective_seconds_per_scene,
+            aspect_ratio=aspect_ratio
         )
 
         ch_video_path = chapters_dir / f"chapter_{ch_num:02d}.mp4"
-        assemble_final_video(
+        ch_meta = assemble_final_video(
             story_data=ch_story,
             animated_clips=animated_clips,
             master_audio_path=ch_master_audio,
@@ -443,8 +480,27 @@ def run_omnibus_pipeline(
             scenes_dir=scenes_dir,
             aspect_ratio=aspect_ratio
         )
+        cumulative_chapter_sec += float(ch_meta.get("total_duration_sec", 0.0))
+        cumulative_frames_rendered += len(ch_frames)
         chapter_video_paths.append(ch_video_path)
-        print(f" -> Chapter {ch_num:02d} rendered: {ch_video_path.name}")
+        print(f" -> Chapter {ch_num:02d} rendered: {ch_video_path.name} ({ch_meta.get('total_duration_sec', 0.0):.1f}s, cumulative {cumulative_chapter_sec/60.0:.1f}m)")
+
+    # 3.5 Generate Broadcast-Grade Showrunner Host Introduction Hook
+    try:
+        print("\n[Host Intro] Generating broadcast show intro with subscribe hook...")
+        import asyncio
+        intro_meta = asyncio.run(create_intro_clip(
+            story_title=topic,
+            output_dir=run_dir / "intro",
+            aspect_ratio=aspect_ratio,
+            host_voice=VOICE_MAP.get("narrator", "en-US-AvaNeural")
+        ))
+        if intro_meta.get("intro_clip_path") and Path(intro_meta["intro_clip_path"]).exists():
+            chapter_video_paths.insert(0, intro_meta["intro_clip_path"])
+            chapter_titles.insert(0, "Welcome & Tonight's Adventure")
+            print(f" -> Host Intro successfully attached ({intro_meta['duration']:.2f}s)")
+    except Exception as e:
+        print(f" -> [Notice] Host Intro generation skipped: {e}")
 
     # 4. Final Omnibus Stitching inside THIS SINGLE RUN FOLDER
     tracker.update_stage(
@@ -467,7 +523,8 @@ def run_omnibus_pipeline(
         chapter_video_paths=chapter_video_paths,
         output_run_dir=run_dir,
         chapter_titles=chapter_titles,
-        title=clean_topic
+        title=clean_topic,
+        all_story_packages=all_story_packages
     )
 
     # Calculate actual runtime
@@ -487,20 +544,21 @@ def run_omnibus_pipeline(
 
     # 5. Automatically Generate High-CTR 1280x720 YouTube Thumbnail
     try:
-        generate_video_thumbnail(run_dir, title=actual_title)
+        thumb_title = metadata.get("youtube_title") or topic
+        generate_video_thumbnail(run_dir, title=thumb_title)
     except Exception as e:
         print(f" -> [Notice] Thumbnail generation skipped: {e}")
 
     final_video = run_dir / "final_video.mp4"
+    seo_package = metadata.get("formatted_package", "")
     tracker.complete_job(
         reply=(
             f"🎉 **Master Bedtime Story Omnibus Production Complete!**\n\n"
-            f"- **Single Self-Contained Folder**: `{run_dir.name}` (Zero duplicate folders)\n"
+            f"- **Folder**: `{run_dir.name}` (Single self-contained directory)\n"
             f"- **Master Video**: `{final_video.name}`\n"
             f"- **Actual Duration**: {actual_min:.1f} minutes ({actual_sec:.1f} seconds)\n"
-            f"- **Chapters Included**:\n" + "\n".join(metadata.get('chapters', [])) + "\n\n"
-            f"- **YouTube SEO Title**: {metadata.get('youtube_title')}\n"
-            f"- **1280×720 Thumbnail**: Saved inside run folder (`thumbnail.jpg` and `thumbnail_with_title.jpg`)"
+            f"- **Thumbnail**: `{run_dir / 'thumbnail_with_title.jpg'}`\n\n"
+            f"{seo_package}"
         ),
         video_url=f"/media/runs/{run_dir.name}/final_video.mp4",
         run_dir=str(run_dir)

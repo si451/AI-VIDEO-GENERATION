@@ -50,3 +50,11 @@ Thumbs.db
 memory/current_job.json
 
 scratch/
+
+
+# Local Models, Temp Downloads & Runtime State
+models/
+*.tmp
+memory/conversations/
+scratch_yt.py
+scraped_transcript.json

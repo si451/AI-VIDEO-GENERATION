@@ -14,6 +14,7 @@ from config import (
     LONG_WIDTH,
     LONG_HEIGHT
 )
+from modules.motion_engine import calculate_scene_duration
 
 ASS_HEADER_TEMPLATE = """[Script Info]
 Title: Children's Story Subtitles
@@ -78,8 +79,8 @@ def generate_styled_ass(
         duration = meta.get("duration", 3.0)
         word_timestamps = meta.get("word_timestamps", [])
 
-        # The scene step matches animate_all_frames and build_scene_dialogue_track exactly
-        scene_step = max(duration + 0.8, min_duration_sec) if min_duration_sec > 0 else (duration + 0.8)
+        # Scene step strictly matches animate_all_frames and build_scene_dialogue_track
+        scene_step = calculate_scene_duration(duration, min_duration_sec, aspect_ratio=aspect_ratio)
 
         scene_start = current_time_offset
         # Let the last chunk linger until right before scene ends so kids and parents can read comfortably

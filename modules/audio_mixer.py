@@ -9,6 +9,18 @@ if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
 from config import AUDIO_DIR, ASSETS_DIR, FINAL_DIR
+from modules.motion_engine import calculate_scene_duration
+
+# Soothing bedtime voice mastering filter: removes rumble, rolls off harsh sibilance/tinny highs,
+# gently warms lower-mids, levels volume softly, and guarantees centered 44.1kHz stereo.
+SOOTHING_VOICE_FILTER = (
+    "aformat=sample_rates=44100:channel_layouts=stereo,"
+    "highpass=f=85,"
+    "equalizer=f=240:width_type=h:width=180:g=1.8,"
+    "equalizer=f=3200:width_type=h:width=1400:g=-3.0,"
+    "lowpass=f=6800,"
+    "acompressor=threshold=-20dB:ratio=2.4:attack=15:release=180:makeup=2dB"
+)
 
 def create_default_bgm(output_path: Path, duration_sec: float) -> Path:
     """
@@ -36,10 +48,17 @@ def create_default_bgm(output_path: Path, duration_sec: float) -> Path:
         subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True)
         return output_path
 
-def build_scene_dialogue_track(scenes: list, voice_metadata: list, output_path: Path, audio_dir: Path = None, min_duration_sec: float = 0.0) -> Path:
+def build_scene_dialogue_track(
+    scenes: list,
+    voice_metadata: list,
+    output_path: Path,
+    audio_dir: Path = None,
+    min_duration_sec: float = 0.0,
+    aspect_ratio: str = "16:9",
+) -> Path:
     """
-    Concatenates individual scene voice tracks into a continuous dialogue track
-    with gentle padding between scenes matching scene durations.
+    Concatenates individual scene voice tracks into a continuous 44.1kHz stereo dialogue track
+    with padding between scenes matching video clips and subtitles exactly.
     """
     if audio_dir is None:
         audio_dir = AUDIO_DIR
@@ -61,11 +80,16 @@ def build_scene_dialogue_track(scenes: list, voice_metadata: list, output_path: 
             inputs.extend(["-i", str(voice_file.resolve())])
             v_meta = meta_map.get(scene_id, {})
             voice_dur = v_meta.get("duration", 3.0)
-            target_dur = max(voice_dur + 0.8, min_duration_sec) if min_duration_sec > 0 else (voice_dur + 0.8)
+            target_dur = calculate_scene_duration(voice_dur, min_duration_sec, aspect_ratio=aspect_ratio)
             if target_dur > voice_dur:
-                filter_parts.append(f"[{count}:a]apad=whole_dur={target_dur:.3f}[a{count}];")
+                filter_parts.append(
+                    f"[{count}:a]aformat=sample_rates=44100:channel_layouts=stereo,"
+                    f"apad=whole_dur={target_dur:.3f}[a{count}];"
+                )
             else:
-                filter_parts.append(f"[{count}:a]anull[a{count}];")
+                filter_parts.append(
+                    f"[{count}:a]aformat=sample_rates=44100:channel_layouts=stereo[a{count}];"
+                )
             count += 1
 
     if count == 0:
@@ -78,6 +102,8 @@ def build_scene_dialogue_track(scenes: list, voice_metadata: list, output_path: 
     ] + inputs + [
         "-filter_complex", filter_expr,
         "-map", "[aout]",
+        "-ar", "44100",
+        "-ac", "2",
         "-c:a", "libmp3lame",
         "-b:a", "192k",
         str(output_path)
@@ -91,20 +117,28 @@ def mix_story_audio(
     output_master_audio: Path,
     bgm_path: Path = None,
     audio_dir: Path = None,
-    min_duration_sec: float = 0.0
+    min_duration_sec: float = 0.0,
+    aspect_ratio: str = "16:9",
 ) -> Path:
     """
-    Assembles voice tracks, blends background music with dynamic audio ducking,
-    and produces the master audio track.
-    Guarantees BGM loops seamlessly and plays for the ENTIRE duration of the video.
+    Assembles centered 44.1kHz stereo voice tracks with soothing warmth EQ,
+    blends balanced warm stereo lullaby BGM with smooth dynamic audio ducking,
+    and produces the final 44.1kHz stereo master audio track.
     """
     if audio_dir is None:
         audio_dir = AUDIO_DIR
     output_master_audio.parent.mkdir(parents=True, exist_ok=True)
 
-    # 1. Build continuous voice track inside the isolated run audio directory
+    # 1. Build continuous stereo voice track inside the isolated run audio directory
     voice_track = audio_dir / "combined_voices.mp3"
-    build_scene_dialogue_track(scenes, voice_metadata, voice_track, audio_dir=audio_dir, min_duration_sec=min_duration_sec)
+    build_scene_dialogue_track(
+        scenes,
+        voice_metadata,
+        voice_track,
+        audio_dir=audio_dir,
+        min_duration_sec=min_duration_sec,
+        aspect_ratio=aspect_ratio,
+    )
 
     # Probe exact duration of combined voice track
     probe_cmd = ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", str(voice_track)]
@@ -121,23 +155,25 @@ def mix_story_audio(
     else:
         bgm_track = Path(bgm_path)
 
-    print(f"\n[Audio Mixer] Mixing Voice Track with Looped Ducked Background Music ({total_duration:.1f}s)...")
+    print(f"\n[Audio Mixer] Mixing Soothing 44.1kHz Stereo Voice + Warm Lullaby BGM ({total_duration:.1f}s)...")
 
-    # 3. Dynamic Sidechain Compression (Audio Ducking) with infinite stream loop
-    # When voice speaks, BGM volume reduces to 15%. When voice pauses, BGM swells to 35%.
-    # -stream_loop -1 guarantees music never stops prematurely!
+    # 3. Dynamic Sidechain Compression (Smooth Ducking) in strict 44.1kHz True Stereo
     cmd = [
         "ffmpeg", "-y",
         "-stream_loop", "-1",
         "-i", str(bgm_track),
         "-i", str(voice_track),
         "-filter_complex",
-        "[0:a]volume=0.28[bgm];"
-        "[1:a]asplit=2[sc][voice];"
-        "[bgm][sc]sidechaincompress=threshold=0.08:ratio=5:attack=60:release=400[ducked_bgm];"
-        "[ducked_bgm][voice]amix=inputs=2:duration=first:dropout_transition=0[aout]",
+        f"[0:a]aformat=sample_rates=44100:channel_layouts=stereo,lowpass=f=1550,volume=0.20[bgm];"
+        f"[1:a]{SOOTHING_VOICE_FILTER}[voice_proc];"
+        f"[voice_proc]asplit=2[sc][voice];"
+        f"[bgm][sc]sidechaincompress=threshold=0.06:ratio=4:attack=80:release=450[ducked_bgm];"
+        f"[voice][ducked_bgm]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,"
+        f"aformat=sample_rates=44100:channel_layouts=stereo,alimiter=limit=0.89[aout]",
         "-map", "[aout]",
         "-t", f"{total_duration:.3f}",
+        "-ar", "44100",
+        "-ac", "2",
         "-c:a", "libmp3lame",
         "-q:a", "2",
         str(output_master_audio)
@@ -145,15 +181,22 @@ def mix_story_audio(
 
     proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     if proc.returncode != 0:
-        # Simple fallback amix if sidechain filter fails
         fallback_cmd = [
             "ffmpeg", "-y",
             "-stream_loop", "-1",
             "-i", str(bgm_track),
             "-i", str(voice_track),
-            "-filter_complex", "[0:a]volume=0.2[bgm];[1:a]volume=1.0[voice];[bgm][voice]amix=inputs=2:duration=first:dropout_transition=0",
+            "-filter_complex",
+            f"[0:a]aformat=sample_rates=44100:channel_layouts=stereo,lowpass=f=1550,volume=0.14[bgm];"
+            f"[1:a]{SOOTHING_VOICE_FILTER}[voice];"
+            f"[voice][bgm]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,"
+            f"aformat=sample_rates=44100:channel_layouts=stereo,alimiter=limit=0.89[aout]",
+            "-map", "[aout]",
             "-t", f"{total_duration:.3f}",
+            "-ar", "44100",
+            "-ac", "2",
             "-c:a", "libmp3lame",
+            "-q:a", "2",
             str(output_master_audio)
         ]
         subprocess.run(fallback_cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True)

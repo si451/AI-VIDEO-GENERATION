@@ -1,7 +1,7 @@
 import os
+import shutil
 from pathlib import Path
 from dotenv import load_dotenv
-import torch
 
 # Load environment variables
 BASE_DIR = Path(__file__).resolve().parent
@@ -20,8 +20,8 @@ SCENES_DIR = OUTPUT_DIR / "scenes"
 AUDIO_DIR = OUTPUT_DIR / "audio"
 FINAL_DIR = OUTPUT_DIR / "final"
 
-# Device
-DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
+# Lightweight device detection without forcing ~1.2GB CUDA DLL pagefile commit on every non-GPU worker
+DEVICE = "cuda" if shutil.which("nvidia-smi") else "cpu"
 
 # Video Dimensions & Aspect Ratios
 # 9:16 Vertical for YouTube Shorts / Reels / TikTok
@@ -38,13 +38,14 @@ LONG_IMG_HEIGHT = 512
 
 VIDEO_FPS = 30
 
-# STRICT CHILD VOICES ONLY (No Adult Voices)
-# en-US-AnaNeural: Sweet, expressive, cute young child
-# en-US-ChristopherNeural: Enthusiastic, bright, adventurous young boy
+# Soothing, silky, non-shrill bedtime & children's voices (Zero harsh authority baritone)
+# en-US-AvaNeural: Warm, expressive, caring, gentle storybook narrator
+# en-US-AnaNeural: Sweet, gentle young child voice (modulated softly)
+# en-GB-MaisieNeural: Soft, friendly young British child character voice
 VOICE_MAP = {
-    "narrator": "en-US-AnaNeural",         # Sweet child narrator
-    "child_female": "en-US-AnaNeural",       # Cute little girl child
-    "child_male": "en-US-ChristopherNeural", # Playful little boy child
-    "animal_cute": "en-US-AnaNeural",        # Cute small baby animal
-    "default": "en-US-AnaNeural"             # Default fallback child
+    "narrator": "en-US-AvaNeural",       # Warm, caring soothing narrator
+    "child_female": "en-US-AnaNeural",   # Sweet, gentle little girl child
+    "child_male": "en-GB-MaisieNeural",  # Soft, warm child companion
+    "animal_cute": "en-US-AnaNeural",    # Sweet baby animal voice
+    "default": "en-US-AvaNeural",        # Soothing default fallback
 }

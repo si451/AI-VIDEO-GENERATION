@@ -1,339 +1,373 @@
 {
-  "episode_id": "ep_002",
-  "title": "Pip the Baby Dragon and the Sleepy Star",
+  "episode_id": "ep_005",
+  "title": "The Secret Door Under Moonberry Library",
   "target_age": "3-7",
   "aspect_ratio": "16:9",
-  "moral_lesson": "Even when things feel lost, friendship and a gentle song can bring back the light.",
+  "moral_lesson": "Kindness and gentle voices open the most wonderful doors, and sharing a song together can light up the whole world.",
   "seo_tags": [
     "bedtime story",
-    "baby dragon",
-    "sleepy star",
-    "moonberry forest",
+    "kids story",
+    "magical library",
+    "lullaby",
     "friendship",
-    "kids animation",
-    "Pixar style",
-    "goodnight"
+    "kindness",
+    "dragon",
+    "fairy",
+    "bear",
+    "squirrel",
+    "owl",
+    "moonberry",
+    "secret door",
+    "whisper"
   ],
   "character_bible": {
     "characters": [
       {
+        "name": "Narrator",
+        "role": "storyteller",
+        "voice_type": "narrator",
+        "visual_anchor": "none",
+        "personality": "Warm, gentle, loving bedtime storyteller"
+      },
+      {
         "name": "Pip the Baby Dragon",
         "role": "main_character",
         "voice_type": "child_male",
-        "visual_anchor": "Pip the tiny purple and orange baby dragon, oversized glossy indigo wings, big sparkling violet eyes, gentle friendly snout, tiny soft horns, 3D Disney Pixar animation style, warm golden rim lighting, adorable miniature proportions",
-        "personality": "Curious, kind, adventurous"
+        "visual_anchor": "tiny cute purple baby dragon with warm orange belly, small rounded indigo wings, big shiny violet eyes",
+        "personality": "Curious, gentle, kind"
       },
       {
         "name": "Fern the Forest Fairy",
-        "role": "supporting_character",
+        "role": "main_character",
         "voice_type": "child_female",
-        "visual_anchor": "Fern the Forest Fairy, flower petal dress, gossamer dragonfly wings with sparkle dust, emerald eyes, glowing green aura, 3D Disney Pixar animation style, warm golden rim lighting, delicate and sweet",
-        "personality": "Gentle, helpful, magical"
+        "visual_anchor": "sparkling petal dress, gossamer dragonfly wings, tiny glowing night-flowers in her hair",
+        "personality": "Nurturing, gentle, kind"
+      },
+      {
+        "name": "Barnaby Bear",
+        "role": "main_character",
+        "voice_type": "animal_cute",
+        "visual_anchor": "honey-brown cub with a tiny red adventurer backpack, big round eyes, fluffy ears",
+        "personality": "Gentle giant-hearted, loves stargazing and honeyberry snacks"
+      },
+      {
+        "name": "Squeaky Squirrel",
+        "role": "main_character",
+        "voice_type": "animal_cute",
+        "visual_anchor": "energetic copper fur, knitted acorn cap, bushy tail, bright curious eyes",
+        "personality": "Adventurous yet snuggly, collector of shiny starlight jars"
+      },
+      {
+        "name": "Oliver the Sleepy Owl",
+        "role": "guest_character",
+        "voice_type": "animal_cute",
+        "visual_anchor": "soft grey feathers, half-closed amber eyes, tiny round spectacles, cozy knitted vest",
+        "personality": "Wise, gentle, secret keeper"
       }
     ]
   },
   "frames": [
     {
       "frame_id": 1,
-      "speaker": "Pip the Baby Dragon",
-      "voice_type": "child_male",
-      "dialogue": "Pip can't sleep without his little star.",
-      "visual_prompt": "Pip the tiny purple and orange baby dragon, oversized glossy indigo wings, big sparkling violet eyes, gentle friendly snout, tiny soft horns, sitting on a cozy mossy bed inside a cave, looking up at an empty dark sky through cave opening, 3D Disney Pixar animation, soft moonlight, 8k",
-      "camera_motion": "zoom_in_slow",
-      "sfx_cue": "gentle_sigh",
-      "bgm_mood": "soft_lullaby"
+      "speaker": "Narrator",
+      "voice_type": "narrator",
+      "dialogue": "Under Moonberry Library's oldest shelf, a tiny brass door glowed, its handle shaped like a sleeping moon.",
+      "visual_prompt": "medium close-up of a tiny cute purple baby dragon with big violet eyes peeking at a small brass door under a dusty bookshelf, warm golden library light",
+      "camera_motion": "slow_zoom_in",
+      "sfx_cue": "magic_twinkle",
+      "bgm_mood": "soothing_lullaby"
     },
     {
       "frame_id": 2,
-      "speaker": "Fern the Forest Fairy",
-      "voice_type": "child_female",
-      "dialogue": "Fern whispers, we'll find your star together.",
-      "visual_prompt": "Fern the Forest Fairy, flower petal dress, gossamer dragonfly wings with sparkle dust, emerald eyes, glowing green aura, standing beside Pip's cave entrance, gently holding Pip's claw, 3D Disney Pixar animation, enchanted forest moonlight, 8k",
-      "camera_motion": "pan_left",
-      "sfx_cue": "magic_twinkle",
-      "bgm_mood": "hopeful_melody"
+      "speaker": "Pip the Baby Dragon",
+      "voice_type": "child_male",
+      "dialogue": "I'll roar my biggest roar to open it! But the door just wobbled and stayed shut tight.",
+      "visual_prompt": "medium close-up of a cute purple baby dragon with puffed cheeks trying to roar at a tiny brass door, indigo wings slightly raised, soft moonlight filtering through library windows",
+      "camera_motion": "static",
+      "sfx_cue": "comical_puff",
+      "bgm_mood": "playful_mystery"
     },
     {
       "frame_id": 3,
-      "speaker": "Pip the Baby Dragon",
-      "voice_type": "child_male",
-      "dialogue": "Pip tiptoes softly through Moonberry Forest.",
-      "visual_prompt": "Pip the tiny purple and orange baby dragon, oversized glossy indigo wings, big sparkling violet eyes, gentle friendly snout, tiny soft horns, tiptoeing on mossy path between glowing moonberry bushes, 3D Disney Pixar animation, soft blue forest light, 8k",
-      "camera_motion": "tracking_shot",
-      "sfx_cue": "soft_footsteps",
-      "bgm_mood": "playful_mystery"
+      "speaker": "Narrator",
+      "voice_type": "narrator",
+      "dialogue": "Then Fern the fairy fluttered close and whispered, her voice like petals brushing together.",
+      "visual_prompt": "medium close-up of a sparkling forest fairy with petal dress and dragonfly wings leaning near the brass door, one finger to her lips, gentle pastel glow",
+      "camera_motion": "pan_left",
+      "sfx_cue": "fairy_chime",
+      "bgm_mood": "soothing_lullaby"
     },
     {
       "frame_id": 4,
       "speaker": "Fern the Forest Fairy",
       "voice_type": "child_female",
-      "dialogue": "Look, tiny star footprints glow on leaves!",
-      "visual_prompt": "Fern the Forest Fairy, flower petal dress, gossamer dragonfly wings with sparkle dust, emerald eyes, glowing green aura, pointing at glowing star-shaped footprints on a large leaf, 3D Disney Pixar animation, enchanted forest close-up, 8k",
+      "dialogue": "Maybe it only opens for a whisper, not a roar. Let's try saying something kind.",
+      "visual_prompt": "medium close-up of a forest fairy with sparkling petal dress whispering toward a tiny brass door, dragonfly wings shimmering, warm golden light on her cheeks",
       "camera_motion": "zoom_in_slow",
-      "sfx_cue": "sparkle_chime",
-      "bgm_mood": "curious_playful"
+      "sfx_cue": "soft_whisper",
+      "bgm_mood": "gentle_mystery"
     },
     {
       "frame_id": 5,
-      "speaker": "Pip the Baby Dragon",
-      "voice_type": "child_male",
-      "dialogue": "Pip follows the sparkly trail deeper.",
-      "visual_prompt": "Pip the tiny purple and orange baby dragon, oversized glossy indigo wings, big sparkling violet eyes, gentle friendly snout, tiny soft horns, walking along a glowing trail of star dust through tall ferns, 3D Disney Pixar animation, magical forest glow, 8k",
-      "camera_motion": "tracking_shot",
-      "sfx_cue": "twinkle_trail",
-      "bgm_mood": "adventurous_soft"
+      "speaker": "Narrator",
+      "voice_type": "narrator",
+      "dialogue": "The brass door swung open with a tinkling sigh, revealing a staircase of floating pages spiraling downward.",
+      "visual_prompt": "medium close-up of a tiny purple baby dragon and a fairy peeking down a magical staircase made of glowing floating pages, soft blue and gold light",
+      "camera_motion": "tilt_down",
+      "sfx_cue": "page_flutter",
+      "bgm_mood": "wondrous"
     },
     {
       "frame_id": 6,
-      "speaker": "Fern the Forest Fairy",
-      "voice_type": "child_female",
-      "dialogue": "The star is hiding behind a mushroom!",
-      "visual_prompt": "Fern the Forest Fairy, flower petal dress, gossamer dragonfly wings with sparkle dust, emerald eyes, glowing green aura, peeking behind a giant glowing mushroom, 3D Disney Pixar animation, soft forest light, 8k",
-      "camera_motion": "pan_right",
-      "sfx_cue": "giggle_chime",
-      "bgm_mood": "playful_cheerful"
+      "speaker": "Pip the Baby Dragon",
+      "voice_type": "child_male",
+      "dialogue": "Look! Pages are floating like leaves! Come on, Barnaby and Squeaky, let's follow them down!",
+      "visual_prompt": "medium close-up of a cute purple baby dragon with indigo wings stepping onto a floating page, big violet eyes wide with excitement, warm library glow",
+      "camera_motion": "tracking_forward",
+      "sfx_cue": "magical_whoosh",
+      "bgm_mood": "adventurous"
     },
     {
       "frame_id": 7,
-      "speaker": "Pip the Baby Dragon",
-      "voice_type": "child_male",
-      "dialogue": "Pip finds the star looking very sleepy.",
-      "visual_prompt": "Pip the tiny purple and orange baby dragon, oversized glossy indigo wings, big sparkling violet eyes, gentle friendly snout, tiny soft horns, kneeling beside a tiny dim star with closed eyes under a mushroom, 3D Disney Pixar animation, gentle moonlight, 8k",
-      "camera_motion": "zoom_in_slow",
-      "sfx_cue": "soft_yawn",
-      "bgm_mood": "tender_lullaby"
+      "speaker": "Narrator",
+      "voice_type": "narrator",
+      "dialogue": "At the bottom, they found a hidden room where hundreds of glowing jars hummed with forgotten lullabies.",
+      "visual_prompt": "medium wide shot of a cozy hidden library room filled with glowing jars on shelves, a bear cub and squirrel gazing in awe, soft rainbow light",
+      "camera_motion": "slow_pan_right",
+      "sfx_cue": "magic_hum",
+      "bgm_mood": "dreamy"
     },
     {
       "frame_id": 8,
-      "speaker": "Fern the Forest Fairy",
-      "voice_type": "child_female",
-      "dialogue": "We must sing it back to the sky.",
-      "visual_prompt": "Fern the Forest Fairy, flower petal dress, gossamer dragonfly wings with sparkle dust, emerald eyes, glowing green aura, gently lifting the sleepy star with both hands, 3D Disney Pixar animation, warm glow, 8k",
-      "camera_motion": "tilt_up",
-      "sfx_cue": "magic_whoosh",
-      "bgm_mood": "hopeful_melody"
+      "speaker": "Barnaby Bear",
+      "voice_type": "animal_cute",
+      "dialogue": "Each jar holds a sleepy song! I can hear them humming, like tiny bees in a honey pot.",
+      "visual_prompt": "medium close-up of a honey-brown bear cub with red backpack holding a glowing jar to his ear, eyes wide with wonder, warm jar light on his fur",
+      "camera_motion": "zoom_in_slow",
+      "sfx_cue": "lullaby_hum",
+      "bgm_mood": "soothing_lullaby"
     },
     {
       "frame_id": 9,
-      "speaker": "Pip the Baby Dragon",
-      "voice_type": "child_male",
-      "dialogue": "Pip sings a soft and gentle lullaby.",
-      "visual_prompt": "Pip the tiny purple and orange baby dragon, oversized glossy indigo wings, big sparkling violet eyes, gentle friendly snout, tiny soft horns, mouth open singing gently, musical notes floating in air, 3D Disney Pixar animation, starry forest background, 8k",
-      "camera_motion": "close_up",
-      "sfx_cue": "soft_singing",
-      "bgm_mood": "lullaby_melody"
+      "speaker": "Narrator",
+      "voice_type": "narrator",
+      "dialogue": "Oliver the Sleepy Owl blinked from a cozy perch, his spectacles glinting in the soft glow.",
+      "visual_prompt": "medium close-up of a soft grey owl with half-closed amber eyes and tiny spectacles perched on a stack of books, warm candlelight flickering",
+      "camera_motion": "static",
+      "sfx_cue": "owl_hoot_soft",
+      "bgm_mood": "mysterious"
     },
     {
       "frame_id": 10,
-      "speaker": "Fern the Forest Fairy",
-      "voice_type": "child_female",
-      "dialogue": "Fern adds sparkles to the sleepy star.",
-      "visual_prompt": "Fern the Forest Fairy, flower petal dress, gossamer dragonfly wings with sparkle dust, emerald eyes, glowing green aura, sprinkling glowing fairy dust over the dim star, 3D Disney Pixar animation, magical sparkles, 8k",
-      "camera_motion": "zoom_in_slow",
-      "sfx_cue": "sparkle_burst",
-      "bgm_mood": "magical_build"
+      "speaker": "Oliver the Sleepy Owl",
+      "voice_type": "animal_cute",
+      "dialogue": "The lullabies are fading because nobody sings them anymore. The last jar, the Moonberry Lullaby, is almost dark.",
+      "visual_prompt": "medium close-up of a grey owl with spectacles pointing a wing toward a dim jar on a high shelf, expression gentle and worried, soft blue light",
+      "camera_motion": "pan_up",
+      "sfx_cue": "sad_chime",
+      "bgm_mood": "melancholic"
     },
     {
       "frame_id": 11,
       "speaker": "Pip the Baby Dragon",
       "voice_type": "child_male",
-      "dialogue": "The little star begins to glow brighter.",
-      "visual_prompt": "Pip the tiny purple and orange baby dragon, oversized glossy indigo wings, big sparkling violet eyes, gentle friendly snout, tiny soft horns, watching the star grow brighter with wide eyes, 3D Disney Pixar animation, radiant light, 8k",
-      "camera_motion": "zoom_in_fast",
-      "sfx_cue": "bright_chime",
-      "bgm_mood": "uplifting"
+      "dialogue": "Then we'll sing it together! Each of us can add our own tiny sound to make it glow.",
+      "visual_prompt": "medium close-up of a cute purple baby dragon with a determined smile, one paw on his chest, warm golden light from jars around him",
+      "camera_motion": "zoom_in_slow",
+      "sfx_cue": "sparkle_burst",
+      "bgm_mood": "hopeful"
     },
     {
       "frame_id": 12,
-      "speaker": "Fern the Forest Fairy",
-      "voice_type": "child_female",
-      "dialogue": "Up it floats, twinkling all the way!",
-      "visual_prompt": "Fern the Forest Fairy, flower petal dress, gossamer dragonfly wings with sparkle dust, emerald eyes, glowing green aura, pointing up as the star floats toward the sky, 3D Disney Pixar animation, night sky, 8k",
-      "camera_motion": "tilt_up",
-      "sfx_cue": "whoosh_twinkle",
-      "bgm_mood": "triumphant_soft"
+      "speaker": "Narrator",
+      "voice_type": "narrator",
+      "dialogue": "So they sang: Fern's whisper, Barnaby's hum, Squeaky's chirp, and Pip's soft spark breath, and the jars lit up one by one.",
+      "visual_prompt": "medium wide shot of a group of friends singing together in the hidden library, jars glowing brighter with each note, warm rainbow light filling the room",
+      "camera_motion": "slow_zoom_out",
+      "sfx_cue": "choir_of_lullabies",
+      "bgm_mood": "uplifting"
     },
     {
       "frame_id": 13,
-      "speaker": "Pip the Baby Dragon",
-      "voice_type": "child_male",
-      "dialogue": "The star takes its place above Pip's cave.",
-      "visual_prompt": "Pip the tiny purple and orange baby dragon, oversized glossy indigo wings, big sparkling violet eyes, gentle friendly snout, tiny soft horns, standing outside cave, looking up at the star shining above, 3D Disney Pixar animation, starry night, 8k",
-      "camera_motion": "pan_up",
-      "sfx_cue": "magic_ting",
-      "bgm_mood": "peaceful_resolution"
+      "speaker": "Narrator",
+      "voice_type": "narrator",
+      "dialogue": "The Moonberry Lullaby rose through the tree's roots and into the night sky, becoming a brand-new twinkling star.",
+      "visual_prompt": "medium wide shot of a glowing lullaby stream rising through tree roots into a starry sky, a new star sparkling, soft magical light",
+      "camera_motion": "tilt_up",
+      "sfx_cue": "magical_whoosh",
+      "bgm_mood": "majestic"
     },
     {
       "frame_id": 14,
-      "speaker": "Fern the Forest Fairy",
-      "voice_type": "child_female",
-      "dialogue": "Now you can sleep, sweet Pip.",
-      "visual_prompt": "Fern the Forest Fairy, flower petal dress, gossamer dragonfly wings with sparkle dust, emerald eyes, glowing green aura, tucking Pip into his mossy bed, 3D Disney Pixar animation, cozy cave, 8k",
+      "speaker": "Oliver the Sleepy Owl",
+      "voice_type": "animal_cute",
+      "dialogue": "Take this brass key, little friend. The door will open again for the next child who whispers kindly.",
+      "visual_prompt": "medium close-up of a grey owl with spectacles handing a tiny brass key to a purple baby dragon, warm golden light glowing between them",
       "camera_motion": "static",
-      "sfx_cue": "soft_blanket",
-      "bgm_mood": "lullaby_ending"
+      "sfx_cue": "key_jingle",
+      "bgm_mood": "heartwarming"
     },
     {
       "frame_id": 15,
-      "speaker": "Pip the Baby Dragon",
-      "voice_type": "child_male",
-      "dialogue": "Pip smiles and drifts to sleep.",
-      "visual_prompt": "Pip the tiny purple and orange baby dragon, oversized glossy indigo wings, big sparkling violet eyes, gentle friendly snout, tiny soft horns, eyes closed with a happy smile, sleeping soundly under a starry sky, 3D Disney Pixar animation, warm night glow, 8k",
-      "camera_motion": "zoom_out_slow",
+      "speaker": "Narrator",
+      "voice_type": "narrator",
+      "dialogue": "Under the library's warm glow, they drifted to sleep, dreaming of the secret door and the whisper that opened it.",
+      "visual_prompt": "medium wide shot of a cozy library corner with a sleeping baby dragon, fairy, bear, and squirrel curled up on soft cushions, warm moonlight",
+      "camera_motion": "slow_zoom_out",
       "sfx_cue": "gentle_snore",
-      "bgm_mood": "soft_lullaby_fade"
+      "bgm_mood": "lullaby"
     }
   ],
   "scenes": [
     {
       "frame_id": 1,
-      "speaker": "Pip the Baby Dragon",
-      "voice_type": "child_male",
-      "dialogue": "Pip can't sleep without his little star.",
-      "visual_prompt": "Pip the tiny purple and orange baby dragon, oversized glossy indigo wings, big sparkling violet eyes, gentle friendly snout, tiny soft horns, sitting on a cozy mossy bed inside a cave, looking up at an empty dark sky through cave opening, 3D Disney Pixar animation, soft moonlight, 8k",
-      "camera_motion": "zoom_in_slow",
-      "sfx_cue": "gentle_sigh",
-      "bgm_mood": "soft_lullaby"
+      "speaker": "Narrator",
+      "voice_type": "narrator",
+      "dialogue": "Under Moonberry Library's oldest shelf, a tiny brass door glowed, its handle shaped like a sleeping moon.",
+      "visual_prompt": "medium close-up of a tiny cute purple baby dragon with big violet eyes peeking at a small brass door under a dusty bookshelf, warm golden library light",
+      "camera_motion": "slow_zoom_in",
+      "sfx_cue": "magic_twinkle",
+      "bgm_mood": "soothing_lullaby"
     },
     {
       "frame_id": 2,
-      "speaker": "Fern the Forest Fairy",
-      "voice_type": "child_female",
-      "dialogue": "Fern whispers, we'll find your star together.",
-      "visual_prompt": "Fern the Forest Fairy, flower petal dress, gossamer dragonfly wings with sparkle dust, emerald eyes, glowing green aura, standing beside Pip's cave entrance, gently holding Pip's claw, 3D Disney Pixar animation, enchanted forest moonlight, 8k",
-      "camera_motion": "pan_left",
-      "sfx_cue": "magic_twinkle",
-      "bgm_mood": "hopeful_melody"
+      "speaker": "Pip the Baby Dragon",
+      "voice_type": "child_male",
+      "dialogue": "I'll roar my biggest roar to open it! But the door just wobbled and stayed shut tight.",
+      "visual_prompt": "medium close-up of a cute purple baby dragon with puffed cheeks trying to roar at a tiny brass door, indigo wings slightly raised, soft moonlight filtering through library windows",
+      "camera_motion": "static",
+      "sfx_cue": "comical_puff",
+      "bgm_mood": "playful_mystery"
     },
     {
       "frame_id": 3,
-      "speaker": "Pip the Baby Dragon",
-      "voice_type": "child_male",
-      "dialogue": "Pip tiptoes softly through Moonberry Forest.",
-      "visual_prompt": "Pip the tiny purple and orange baby dragon, oversized glossy indigo wings, big sparkling violet eyes, gentle friendly snout, tiny soft horns, tiptoeing on mossy path between glowing moonberry bushes, 3D Disney Pixar animation, soft blue forest light, 8k",
-      "camera_motion": "tracking_shot",
-      "sfx_cue": "soft_footsteps",
-      "bgm_mood": "playful_mystery"
+      "speaker": "Narrator",
+      "voice_type": "narrator",
+      "dialogue": "Then Fern the fairy fluttered close and whispered, her voice like petals brushing together.",
+      "visual_prompt": "medium close-up of a sparkling forest fairy with petal dress and dragonfly wings leaning near the brass door, one finger to her lips, gentle pastel glow",
+      "camera_motion": "pan_left",
+      "sfx_cue": "fairy_chime",
+      "bgm_mood": "soothing_lullaby"
     },
     {
       "frame_id": 4,
       "speaker": "Fern the Forest Fairy",
       "voice_type": "child_female",
-      "dialogue": "Look, tiny star footprints glow on leaves!",
-      "visual_prompt": "Fern the Forest Fairy, flower petal dress, gossamer dragonfly wings with sparkle dust, emerald eyes, glowing green aura, pointing at glowing star-shaped footprints on a large leaf, 3D Disney Pixar animation, enchanted forest close-up, 8k",
+      "dialogue": "Maybe it only opens for a whisper, not a roar. Let's try saying something kind.",
+      "visual_prompt": "medium close-up of a forest fairy with sparkling petal dress whispering toward a tiny brass door, dragonfly wings shimmering, warm golden light on her cheeks",
       "camera_motion": "zoom_in_slow",
-      "sfx_cue": "sparkle_chime",
-      "bgm_mood": "curious_playful"
+      "sfx_cue": "soft_whisper",
+      "bgm_mood": "gentle_mystery"
     },
     {
       "frame_id": 5,
-      "speaker": "Pip the Baby Dragon",
-      "voice_type": "child_male",
-      "dialogue": "Pip follows the sparkly trail deeper.",
-      "visual_prompt": "Pip the tiny purple and orange baby dragon, oversized glossy indigo wings, big sparkling violet eyes, gentle friendly snout, tiny soft horns, walking along a glowing trail of star dust through tall ferns, 3D Disney Pixar animation, magical forest glow, 8k",
-      "camera_motion": "tracking_shot",
-      "sfx_cue": "twinkle_trail",
-      "bgm_mood": "adventurous_soft"
+      "speaker": "Narrator",
+      "voice_type": "narrator",
+      "dialogue": "The brass door swung open with a tinkling sigh, revealing a staircase of floating pages spiraling downward.",
+      "visual_prompt": "medium close-up of a tiny purple baby dragon and a fairy peeking down a magical staircase made of glowing floating pages, soft blue and gold light",
+      "camera_motion": "tilt_down",
+      "sfx_cue": "page_flutter",
+      "bgm_mood": "wondrous"
     },
     {
       "frame_id": 6,
-      "speaker": "Fern the Forest Fairy",
-      "voice_type": "child_female",
-      "dialogue": "The star is hiding behind a mushroom!",
-      "visual_prompt": "Fern the Forest Fairy, flower petal dress, gossamer dragonfly wings with sparkle dust, emerald eyes, glowing green aura, peeking behind a giant glowing mushroom, 3D Disney Pixar animation, soft forest light, 8k",
-      "camera_motion": "pan_right",
-      "sfx_cue": "giggle_chime",
-      "bgm_mood": "playful_cheerful"
+      "speaker": "Pip the Baby Dragon",
+      "voice_type": "child_male",
+      "dialogue": "Look! Pages are floating like leaves! Come on, Barnaby and Squeaky, let's follow them down!",
+      "visual_prompt": "medium close-up of a cute purple baby dragon with indigo wings stepping onto a floating page, big violet eyes wide with excitement, warm library glow",
+      "camera_motion": "tracking_forward",
+      "sfx_cue": "magical_whoosh",
+      "bgm_mood": "adventurous"
     },
     {
       "frame_id": 7,
-      "speaker": "Pip the Baby Dragon",
-      "voice_type": "child_male",
-      "dialogue": "Pip finds the star looking very sleepy.",
-      "visual_prompt": "Pip the tiny purple and orange baby dragon, oversized glossy indigo wings, big sparkling violet eyes, gentle friendly snout, tiny soft horns, kneeling beside a tiny dim star with closed eyes under a mushroom, 3D Disney Pixar animation, gentle moonlight, 8k",
-      "camera_motion": "zoom_in_slow",
-      "sfx_cue": "soft_yawn",
-      "bgm_mood": "tender_lullaby"
+      "speaker": "Narrator",
+      "voice_type": "narrator",
+      "dialogue": "At the bottom, they found a hidden room where hundreds of glowing jars hummed with forgotten lullabies.",
+      "visual_prompt": "medium wide shot of a cozy hidden library room filled with glowing jars on shelves, a bear cub and squirrel gazing in awe, soft rainbow light",
+      "camera_motion": "slow_pan_right",
+      "sfx_cue": "magic_hum",
+      "bgm_mood": "dreamy"
     },
     {
       "frame_id": 8,
-      "speaker": "Fern the Forest Fairy",
-      "voice_type": "child_female",
-      "dialogue": "We must sing it back to the sky.",
-      "visual_prompt": "Fern the Forest Fairy, flower petal dress, gossamer dragonfly wings with sparkle dust, emerald eyes, glowing green aura, gently lifting the sleepy star with both hands, 3D Disney Pixar animation, warm glow, 8k",
-      "camera_motion": "tilt_up",
-      "sfx_cue": "magic_whoosh",
-      "bgm_mood": "hopeful_melody"
+      "speaker": "Barnaby Bear",
+      "voice_type": "animal_cute",
+      "dialogue": "Each jar holds a sleepy song! I can hear them humming, like tiny bees in a honey pot.",
+      "visual_prompt": "medium close-up of a honey-brown bear cub with red backpack holding a glowing jar to his ear, eyes wide with wonder, warm jar light on his fur",
+      "camera_motion": "zoom_in_slow",
+      "sfx_cue": "lullaby_hum",
+      "bgm_mood": "soothing_lullaby"
     },
     {
       "frame_id": 9,
-      "speaker": "Pip the Baby Dragon",
-      "voice_type": "child_male",
-      "dialogue": "Pip sings a soft and gentle lullaby.",
-      "visual_prompt": "Pip the tiny purple and orange baby dragon, oversized glossy indigo wings, big sparkling violet eyes, gentle friendly snout, tiny soft horns, mouth open singing gently, musical notes floating in air, 3D Disney Pixar animation, starry forest background, 8k",
-      "camera_motion": "close_up",
-      "sfx_cue": "soft_singing",
-      "bgm_mood": "lullaby_melody"
+      "speaker": "Narrator",
+      "voice_type": "narrator",
+      "dialogue": "Oliver the Sleepy Owl blinked from a cozy perch, his spectacles glinting in the soft glow.",
+      "visual_prompt": "medium close-up of a soft grey owl with half-closed amber eyes and tiny spectacles perched on a stack of books, warm candlelight flickering",
+      "camera_motion": "static",
+      "sfx_cue": "owl_hoot_soft",
+      "bgm_mood": "mysterious"
     },
     {
       "frame_id": 10,
-      "speaker": "Fern the Forest Fairy",
-      "voice_type": "child_female",
-      "dialogue": "Fern adds sparkles to the sleepy star.",
-      "visual_prompt": "Fern the Forest Fairy, flower petal dress, gossamer dragonfly wings with sparkle dust, emerald eyes, glowing green aura, sprinkling glowing fairy dust over the dim star, 3D Disney Pixar animation, magical sparkles, 8k",
-      "camera_motion": "zoom_in_slow",
-      "sfx_cue": "sparkle_burst",
-      "bgm_mood": "magical_build"
+      "speaker": "Oliver the Sleepy Owl",
+      "voice_type": "animal_cute",
+      "dialogue": "The lullabies are fading because nobody sings them anymore. The last jar, the Moonberry Lullaby, is almost dark.",
+      "visual_prompt": "medium close-up of a grey owl with spectacles pointing a wing toward a dim jar on a high shelf, expression gentle and worried, soft blue light",
+      "camera_motion": "pan_up",
+      "sfx_cue": "sad_chime",
+      "bgm_mood": "melancholic"
     },
     {
       "frame_id": 11,
       "speaker": "Pip the Baby Dragon",
       "voice_type": "child_male",
-      "dialogue": "The little star begins to glow brighter.",
-      "visual_prompt": "Pip the tiny purple and orange baby dragon, oversized glossy indigo wings, big sparkling violet eyes, gentle friendly snout, tiny soft horns, watching the star grow brighter with wide eyes, 3D Disney Pixar animation, radiant light, 8k",
-      "camera_motion": "zoom_in_fast",
-      "sfx_cue": "bright_chime",
-      "bgm_mood": "uplifting"
+      "dialogue": "Then we'll sing it together! Each of us can add our own tiny sound to make it glow.",
+      "visual_prompt": "medium close-up of a cute purple baby dragon with a determined smile, one paw on his chest, warm golden light from jars around him",
+      "camera_motion": "zoom_in_slow",
+      "sfx_cue": "sparkle_burst",
+      "bgm_mood": "hopeful"
     },
     {
       "frame_id": 12,
-      "speaker": "Fern the Forest Fairy",
-      "voice_type": "child_female",
-      "dialogue": "Up it floats, twinkling all the way!",
-      "visual_prompt": "Fern the Forest Fairy, flower petal dress, gossamer dragonfly wings with sparkle dust, emerald eyes, glowing green aura, pointing up as the star floats toward the sky, 3D Disney Pixar animation, night sky, 8k",
-      "camera_motion": "tilt_up",
-      "sfx_cue": "whoosh_twinkle",
-      "bgm_mood": "triumphant_soft"
+      "speaker": "Narrator",
+      "voice_type": "narrator",
+      "dialogue": "So they sang: Fern's whisper, Barnaby's hum, Squeaky's chirp, and Pip's soft spark breath, and the jars lit up one by one.",
+      "visual_prompt": "medium wide shot of a group of friends singing together in the hidden library, jars glowing brighter with each note, warm rainbow light filling the room",
+      "camera_motion": "slow_zoom_out",
+      "sfx_cue": "choir_of_lullabies",
+      "bgm_mood": "uplifting"
     },
     {
       "frame_id": 13,
-      "speaker": "Pip the Baby Dragon",
-      "voice_type": "child_male",
-      "dialogue": "The star takes its place above Pip's cave.",
-      "visual_prompt": "Pip the tiny purple and orange baby dragon, oversized glossy indigo wings, big sparkling violet eyes, gentle friendly snout, tiny soft horns, standing outside cave, looking up at the star shining above, 3D Disney Pixar animation, starry night, 8k",
-      "camera_motion": "pan_up",
-      "sfx_cue": "magic_ting",
-      "bgm_mood": "peaceful_resolution"
+      "speaker": "Narrator",
+      "voice_type": "narrator",
+      "dialogue": "The Moonberry Lullaby rose through the tree's roots and into the night sky, becoming a brand-new twinkling star.",
+      "visual_prompt": "medium wide shot of a glowing lullaby stream rising through tree roots into a starry sky, a new star sparkling, soft magical light",
+      "camera_motion": "tilt_up",
+      "sfx_cue": "magical_whoosh",
+      "bgm_mood": "majestic"
     },
     {
       "frame_id": 14,
-      "speaker": "Fern the Forest Fairy",
-      "voice_type": "child_female",
-      "dialogue": "Now you can sleep, sweet Pip.",
-      "visual_prompt": "Fern the Forest Fairy, flower petal dress, gossamer dragonfly wings with sparkle dust, emerald eyes, glowing green aura, tucking Pip into his mossy bed, 3D Disney Pixar animation, cozy cave, 8k",
+      "speaker": "Oliver the Sleepy Owl",
+      "voice_type": "animal_cute",
+      "dialogue": "Take this brass key, little friend. The door will open again for the next child who whispers kindly.",
+      "visual_prompt": "medium close-up of a grey owl with spectacles handing a tiny brass key to a purple baby dragon, warm golden light glowing between them",
       "camera_motion": "static",
-      "sfx_cue": "soft_blanket",
-      "bgm_mood": "lullaby_ending"
+      "sfx_cue": "key_jingle",
+      "bgm_mood": "heartwarming"
     },
     {
       "frame_id": 15,
-      "speaker": "Pip the Baby Dragon",
-      "voice_type": "child_male",
-      "dialogue": "Pip smiles and drifts to sleep.",
-      "visual_prompt": "Pip the tiny purple and orange baby dragon, oversized glossy indigo wings, big sparkling violet eyes, gentle friendly snout, tiny soft horns, eyes closed with a happy smile, sleeping soundly under a starry sky, 3D Disney Pixar animation, warm night glow, 8k",
-      "camera_motion": "zoom_out_slow",
+      "speaker": "Narrator",
+      "voice_type": "narrator",
+      "dialogue": "Under the library's warm glow, they drifted to sleep, dreaming of the secret door and the whisper that opened it.",
+      "visual_prompt": "medium wide shot of a cozy library corner with a sleeping baby dragon, fairy, bear, and squirrel curled up on soft cushions, warm moonlight",
+      "camera_motion": "slow_zoom_out",
       "sfx_cue": "gentle_snore",
-      "bgm_mood": "soft_lullaby_fade"
+      "bgm_mood": "lullaby"
     }
   ]
 }
