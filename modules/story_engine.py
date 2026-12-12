@@ -248,11 +248,25 @@ CRITICAL RULES:
         if not isinstance(parsed, dict):
             parsed = {"title": "WhimsyWand Adventure", "frames": []}
     
-    # Standardize 'scenes' / 'frames' keys
-    if "frames" in parsed and "scenes" not in parsed:
-        parsed["scenes"] = parsed["frames"]
-    elif "scenes" in parsed and "frames" not in parsed:
-        parsed["frames"] = parsed["scenes"]
+    # Standardize 'scenes' / 'frames' keys and normalize required frame fields
+    raw_frames = parsed.get("frames") or parsed.get("scenes") or []
+    normalized_frames = []
+    for i, fr in enumerate(raw_frames):
+        if not isinstance(fr, dict):
+            continue
+        diag = (fr.get("dialogue") or fr.get("text") or fr.get("narration") or fr.get("line") or fr.get("script") or "").strip()
+        if not diag:
+            diag = "And softly under the warm starlight, peaceful dreams drifted gently through the night."
+        fr["frame_id"] = fr.get("frame_id", fr.get("scene_id", i + 1))
+        fr["scene_id"] = fr["frame_id"]
+        fr["dialogue"] = diag
+        fr["speaker"] = fr.get("speaker") or "Narrator"
+        fr["visual_prompt"] = (fr.get("visual_prompt") or fr.get("prompt") or fr.get("visual") or diag).strip()
+        fr["camera_motion"] = fr.get("camera_motion") or "zoom_in_slow"
+        normalized_frames.append(fr)
+
+    parsed["frames"] = normalized_frames
+    parsed["scenes"] = normalized_frames
 
     return parsed
 

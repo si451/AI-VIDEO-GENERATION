@@ -180,7 +180,7 @@ def generate_all_scene_voices(
     async def _run_all():
         for idx, scene in enumerate(scenes):
             scene_id = scene.get("frame_id", scene.get("scene_id", idx + 1))
-            dialogue = scene["dialogue"]
+            dialogue = (scene.get("dialogue") or scene.get("text") or scene.get("narration") or scene.get("line") or "Sweet dreams, little hero.").strip()
             speaker = scene.get("speaker", "narrator")
             
             voice, rate, pitch = get_voice_for_speaker(speaker, character_bible, aspect_ratio=aspect_ratio)

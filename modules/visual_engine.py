@@ -22,7 +22,7 @@ from config import (
     LONG_HEIGHT,
 )
 
-os.environ["HF_HUB_ENABLE_HF_TRANSFER"] = "1"
+os.environ["HF_HUB_ENABLE_HF_TRANSFER"] = "0"
 os.environ["HF_HUB_DISABLE_SYMLINKS_WARNING"] = "1"
 
 MODEL_ID = "songkey/disney-pixar-cartoon-b"
@@ -86,6 +86,18 @@ def get_pipeline():
     start_load = time.time()
 
     from diffusers import StableDiffusionPipeline, AutoencoderKL, DPMSolverMultistepScheduler
+    import safetensors.torch
+
+    # Prevent Windows mmap access violation in safetensors.torch.load_file when RAM/pagefile is tight
+    if not getattr(safetensors.torch, "_safe_patched", False):
+        def _safe_load_file(filename, device="cpu"):
+            result = {}
+            with safetensors.torch.safe_open(filename, framework="pt", device=device) as f:
+                for k in f.keys():
+                    result[k] = f.get_tensor(k).clone()
+            return result
+        safetensors.torch.load_file = _safe_load_file
+        safetensors.torch._safe_patched = True
 
     gc.collect()
     if torch.cuda.is_available():
